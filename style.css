@@ -243,6 +243,21 @@ body {
 .grove-left  { left: 1%; }
 .grove-right { right: 1%; }
 
+/* Nains aquarelle animés (nains.js) : canvas posé sur chaque bosquet, puis une
+   copie des amanites de premier plan. Les nains vectoriels restent affichés
+   tant que les animations ne sont pas prêtes. */
+.nains-layer {
+  aspect-ratio: 240 / 150;
+  filter: none;                /* le filtre de nuit est déjà dans les images */
+  pointer-events: none;
+}
+.nains-layer canvas { position: absolute; top: 0; height: 100%; }
+.nains-aquarelle .grove-left > .gnome,
+.nains-aquarelle .grove-left > .lantern-pool,
+.nains-aquarelle .grove-right > .gnome,
+.nains-aquarelle .grove-right > .ground-shroom { display: none; }
+.nains-aquarelle .nains-behind { visibility: hidden; }
+
 .shroom {
   filter: drop-shadow(0 0 3px rgba(255, 90, 60, .25));
   animation: shroom-glow 3.5s ease-in-out var(--delay, 0s) infinite alternate;
