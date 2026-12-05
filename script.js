@@ -211,7 +211,7 @@ function branch(x, y, angle, len, w, depth, tree) {
 
 // `s` règle l'épaisseur et l'envergure ; `h` la hauteur du tronc.
 // Sur écran étroit, s < h : arbres élancés au lieu de troncs démesurés.
-function deciduous(x, H, h, detail, s = h) {
+function deciduous(x, H, h, detail, s = h, bias = 0) {
   const tree = { d: "", leafy: rand(0.55, 1), clump: s * rand(0.055, 0.075) };
   const lean = rand(-0.06, 0.06) * s;
   const trunkTop = H - h * rand(0.38, 0.5);
@@ -221,7 +221,7 @@ function deciduous(x, H, h, detail, s = h) {
   tree.d += taper(x - tw * 1.4, H + 2, x, H - s * 0.05, tw * 0.5, tw * 0.6) + taper(x + tw * 1.4, H + 2, x, H - s * 0.05, tw * 0.5, tw * 0.6);
   const mains = Math.round(rand(3, 5));
   for (let i = 0; i < mains; i++) {
-    const a = rand(-0.95, 0.95) * (i === 0 ? 0.2 : 1);
+    const a = Math.max(-1.2, Math.min(1.2, rand(-0.95, 0.95) * (i === 0 ? 0.2 : 1) + bias));
     branch(x + lean, trunkTop + rand(0, s * 0.08), a, s * rand(0.22, 0.32), tw * 0.7, detail, tree);
   }
   return tree.d;
@@ -272,10 +272,15 @@ function drawForest(svg, { count, minH, maxH, conifer: pCon, rim, detail, sides,
   for (let i = 0; i <= count; i++) {
     let x = i * step + rand(-step / 2.5, step / 2.5);
     // Premier plan : de grands arbres seulement sur les bords, pour encadrer la carte.
-    if (sides) x = (i % 2 ? W - rand(-0.04, sides) * W : rand(-0.04, sides) * W);
+    let bias = 0;
+    if (sides) {
+      x = i % 2 ? W - rand(-0.04, sides) * W : rand(-0.04, sides) * W;
+      // Couronnes penchées vers l'extérieur : le ciel et la lune restent dégagés.
+      bias = i % 2 ? 0.55 : -0.55;
+    }
     const h = (rand(minH, maxH) / 100) * H;
     const sc = cap ? Math.min(h, cap * W) : h;
-    d += Math.random() < pCon ? conifer(x, H, h, sc) : deciduous(x, H, h, detail, sc);
+    d += Math.random() < pCon ? conifer(x, H, h, sc) : deciduous(x, H, h, detail, sc, bias);
   }
   if (rim) {
     const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
@@ -294,8 +299,58 @@ const forests = [
   [".forest-near", { count: 3, minH: 105, maxH: 140, conifer: 0.25, rim: 3, detail: 4, sides: 0.12, cap: 0.8 }],
 ];
 
+// Bande de sol au premier plan : profil bosselé, touffes d'herbe,
+// racines qui affleurent et quelques pierres.
+function drawGround(svg) {
+  const W = Math.round(svg.clientWidth), H = Math.round(svg.clientHeight);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.replaceChildren();
+  let d = `M0 ${H + 2} L0 ${f1(H * 0.55)} `;
+  const n = Math.max(12, Math.round(W / 40)), ph = rand(0, 6);
+  const top = [];
+  for (let i = 0; i <= n; i++) {
+    const x = (i / n) * W;
+    const y = H * (0.5 + 0.12 * Math.sin(ph + i * 0.9) + rand(-0.05, 0.05));
+    top.push([x, y]);
+    d += `L${f1(x)} ${f1(y)} `;
+  }
+  d += `L${W} ${H + 2} Z `;
+  const yAt = (x) => {
+    const i = Math.min(n - 1, Math.floor((x / W) * n));
+    const t = (x - top[i][0]) / (top[i + 1][0] - top[i][0]);
+    return top[i][1] + (top[i + 1][1] - top[i][1]) * t;
+  };
+  // Herbes : brins effilés légèrement courbés.
+  const tufts = Math.round(W / 14);
+  for (let k = 0; k < tufts; k++) {
+    const x0 = rand(0, W), y0 = yAt(x0) + 2;
+    const blades = Math.round(rand(3, 7));
+    for (let b = 0; b < blades; b++) {
+      const x = x0 + rand(-5, 5), len = rand(H * 0.12, H * 0.42), a = rand(-0.5, 0.5);
+      d += taper(x, y0, x + Math.sin(a) * len, y0 - Math.cos(a) * len, rand(1.2, 2.4), 0.2);
+    }
+  }
+  // Racines : arcs effilés couchés au ras du sol.
+  for (let k = 0; k < Math.round(W / 220); k++) {
+    const x = rand(0, W), y = yAt(x) + 3, len = rand(30, 70), dir = Math.random() < 0.5 ? -1 : 1;
+    d += taper(x, y, x + dir * len * 0.5, y - rand(3, 7), rand(5, 8), 4) + taper(x + dir * len * 0.5, y - 5, x + dir * len, y + 2, 4, 1);
+  }
+  // Pierres moussues.
+  for (let k = 0; k < Math.round(W / 260); k++) {
+    const x = rand(0, W), r = rand(5, 11);
+    d += blob(x, yAt(x) + r * 0.3, r);
+  }
+  const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  g.setAttribute("transform", "translate(1.5 -1.2)");
+  g.setAttribute("class", "rim");
+  svg.appendChild(g);
+  svgPath(g, d);
+  svgPath(svg, d);
+}
+
 function drawForests() {
   for (const [sel, opts] of forests) drawForest(document.querySelector(sel), opts);
+  drawGround(document.querySelector(".ground"));
 }
 
 drawForests();

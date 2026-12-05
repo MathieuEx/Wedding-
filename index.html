@@ -21,6 +21,11 @@
         <stop offset=".5" stop-color="#d0231a"/>
         <stop offset="1" stop-color="#7c0f08"/>
       </radialGradient>
+      <radialGradient id="lantern-pool">
+        <stop offset="0" stop-color="#ffcf80" stop-opacity=".55"/>
+        <stop offset=".5" stop-color="#e6913c" stop-opacity=".18"/>
+        <stop offset="1" stop-color="#c8571e" stop-opacity="0"/>
+      </radialGradient>
       <radialGradient id="lantern-light">
         <stop offset="0" stop-color="#f5e8cf" stop-opacity=".75"/>
         <stop offset="1" stop-color="#e6b85c" stop-opacity="0"/>
@@ -109,6 +114,7 @@
     <svg class="forest forest-mid" preserveAspectRatio="none"></svg>
     <div class="mist mist-front"></div>
     <svg class="forest forest-near" preserveAspectRatio="none"></svg>
+    <svg class="ground" preserveAspectRatio="none"></svg>
     <div class="leaf-litter"></div>
     <!-- Petits nains volants qui traversent le ciel -->
     <div class="flyer" style="--y:13%;--w:64px;--dur:34s;--delay:-6s;--bob:3s;--rest:8%">
@@ -124,6 +130,7 @@
     <svg class="grove grove-left" viewBox="0 0 240 150">
       <use class="shroom" href="#amanita" x="-4" y="66" width="72" height="84"/>
       <g class="gnome">
+        <ellipse class="lantern-glow lantern-pool" cx="128" cy="147" rx="70" ry="9" fill="url(#lantern-pool)"/>
         <circle class="lantern-glow" cx="132" cy="136" r="36" fill="url(#lantern-light)"/>
         <use href="#gnome" x="70" y="20" width="80" height="130" style="--blink:.4s"/>
         <use href="#lantern" x="124" y="123" width="16" height="24"/>
@@ -146,6 +153,7 @@
     </svg>
     <canvas id="fireflies"></canvas>
     <div class="leaves"></div>
+    <div class="grain"></div>
   </div>
 
   <main class="card">
