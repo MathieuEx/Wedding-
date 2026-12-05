@@ -135,77 +135,163 @@ function starLoop(now) {
   requestAnimationFrame(starLoop);
 }
 
-/* ---------- Forêt : sapins et feuillus générés ---------- */
+/* ---------- Forêt procédurale ----------
+   Feuillus : tronc effilé, branches qui se divisent, feuillage en touffes.
+   Sapins : étages de branches tombantes et dentelées.
+   Chaque plan est une silhouette ; un double décalé vers la lune (en haut
+   à droite) dessine un liseré de lumière sur les bords.
+   Tous les sous-chemins tournent dans le même sens : avec la règle
+   « nonzero », ils s'additionnent sans se trouer. */
 
+const f1 = (n) => n.toFixed(1);
 
-function svgPath(svg, d) {
+function svgPath(parent, d) {
   const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
   path.setAttribute("d", d);
-  svg.appendChild(path);
+  parent.appendChild(path);
+}
+
+// Contour fermé et lissé passant près des points donnés.
+function smoothClosed(pts) {
+  const n = pts.length;
+  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  const start = mid(pts[n - 1], pts[0]);
+  let d = `M${f1(start[0])} ${f1(start[1])} `;
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], m = mid(p, pts[(i + 1) % n]);
+    d += `Q${f1(p[0])} ${f1(p[1])} ${f1(m[0])} ${f1(m[1])} `;
+  }
+  return d + "Z ";
+}
+
+// Touffe de feuillage irrégulière.
+function blob(cx, cy, r) {
+  const n = r > 12 ? 11 : 8;
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const rr = r * rand(0.72, 1.12);
+    pts.push([cx + rr * Math.cos(a), cy + rr * 0.85 * Math.sin(a)]);
+  }
+  return smoothClosed(pts);
+}
+
+// Segment effilé de (x1,y1) à (x2,y2), largeur w1 puis w2.
+function taper(x1, y1, x2, y2, w1, w2) {
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1;
+  const nx = dy / L, ny = -dx / L;
+  return `M${f1(x1 + nx * w1 / 2)} ${f1(y1 + ny * w1 / 2)} L${f1(x2 + nx * w2 / 2)} ${f1(y2 + ny * w2 / 2)} ` +
+    `L${f1(x2 - nx * w2 / 2)} ${f1(y2 - ny * w2 / 2)} L${f1(x1 - nx * w1 / 2)} ${f1(y1 - ny * w1 / 2)} Z `;
+}
+
+// Branche récursive ; l'angle est mesuré depuis la verticale.
+function branch(x, y, angle, len, w, depth, tree) {
+  const bend = rand(-0.12, 0.12);
+  const mx = x + Math.sin(angle) * len * 0.5, my = y - Math.cos(angle) * len * 0.5;
+  const a2 = angle + bend;
+  const tx = mx + Math.sin(a2) * len * 0.5, ty = my - Math.cos(a2) * len * 0.5;
+  tree.d += taper(x, y, mx, my, w, w * 0.8) + taper(mx, my, tx, ty, w * 0.8, w * 0.55);
+
+  if (depth === 0 || len < 4) {
+    if (Math.random() < tree.leafy) {
+      tree.d += blob(tx, ty, tree.clump * rand(0.7, 1.25));
+      if (Math.random() < 0.6) tree.d += blob(tx + rand(-1, 1) * tree.clump, ty + rand(-0.4, 0.6) * tree.clump, tree.clump * rand(0.5, 0.9));
+    }
+    return;
+  }
+  if (depth <= 2 && Math.random() < tree.leafy * 0.7) tree.d += blob(mx, my, tree.clump * rand(0.6, 1));
+  const kids = Math.random() < 0.35 ? 3 : 2;
+  for (let k = 0; k < kids; k++) {
+    const spread = kids === 3 ? (k - 1) * rand(0.35, 0.6) : (k ? 1 : -1) * rand(0.25, 0.6);
+    // Les branches remontent légèrement vers la lumière.
+    const na = (a2 + spread) * 0.92;
+    branch(tx, ty, na, len * rand(0.62, 0.8), w * 0.62, depth - 1, tree);
+  }
+}
+
+// `s` règle l'épaisseur et l'envergure ; `h` la hauteur du tronc.
+// Sur écran étroit, s < h : arbres élancés au lieu de troncs démesurés.
+function deciduous(x, H, h, detail, s = h) {
+  const tree = { d: "", leafy: rand(0.55, 1), clump: s * rand(0.055, 0.075) };
+  const lean = rand(-0.06, 0.06) * s;
+  const trunkTop = H - h * rand(0.38, 0.5);
+  const tw = Math.max(2, s * rand(0.035, 0.05));
+  tree.d += taper(x, H + 2, x + lean, trunkTop, tw * 1.4, tw * 0.75);
+  // Évasement des racines.
+  tree.d += taper(x - tw * 1.4, H + 2, x, H - s * 0.05, tw * 0.5, tw * 0.6) + taper(x + tw * 1.4, H + 2, x, H - s * 0.05, tw * 0.5, tw * 0.6);
+  const mains = Math.round(rand(3, 5));
+  for (let i = 0; i < mains; i++) {
+    const a = rand(-0.95, 0.95) * (i === 0 ? 0.2 : 1);
+    branch(x + lean, trunkTop + rand(0, s * 0.08), a, s * rand(0.22, 0.32), tw * 0.7, detail, tree);
+  }
+  return tree.d;
+}
+
+function conifer(x, H, h, s = h) {
+  const W = s * rand(0.3, 0.42);
+  const tiers = Math.round(rand(9, 14));
+  const base = H - h * 0.06, span = h * 0.94, step = span / tiers;
+  const droop = step * rand(0.5, 0.9);
+  const tw = Math.max(1.5, s * 0.025);
+  const side = (dir) => {
+    const pts = [];
+    for (let k = 0; k < tiers; k++) {
+      const t = k / tiers;
+      const y = base - t * span;
+      const w = (W / 2) * (1 - t) ** 1.05 * rand(0.78, 1.12);
+      pts.push([x + dir * w, y + droop * rand(0.6, 1.1)]);
+      pts.push([x + dir * w * rand(0.3, 0.5), y - step * 0.55]);
+    }
+    return pts;
+  };
+  const left = side(-1), right = side(1).reverse();
+  const pts = [[x - tw, H + 2], [x - tw, base], ...left, [x + rand(-0.5, 0.5), H - h], ...right, [x + tw, base], [x + tw, H + 2]];
+  return "M" + pts.map(([px, py]) => `${f1(px)} ${f1(py)}`).join(" L") + " Z ";
+}
+
+// Sol ondulé au pied de chaque plan, pour qu'aucun trou ne laisse voir le ciel.
+function groundBand(W, H, g) {
+  let d = `M0 ${H + 2} L0 ${f1(H - g)} `;
+  const n = 8, ph = rand(0, 6);
+  for (let i = 1; i <= n; i++) {
+    const x = (i / n) * W;
+    d += `L${f1(x)} ${f1(H - g * (0.7 + 0.3 * Math.sin(ph + i * 1.7)))} `;
+  }
+  return d + `L${W} ${H + 2} Z `;
 }
 
 // Dessiné en pixels réels pour que les arbres gardent leurs proportions.
-function drawForest(svg, { count, minH, maxH }) {
+function drawForest(svg, { count, minH, maxH, conifer: pCon, rim, detail, sides, ground, cap }) {
   const W = Math.round(svg.clientWidth), H = Math.round(svg.clientHeight);
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.replaceChildren();
-  minH = (minH / 100) * H;
-  maxH = (maxH / 100) * H;
-
-  let pines = `M0 ${H} `;
-  let trunks = "";
-  let crowns = "";
+  let d = ground ? groundBand(W, H, (ground / 100) * H) : "";
+  // Moins d'arbres sur petit écran, pour garder la même densité.
+  count = Math.max(sides ? count : 4, Math.round(count * Math.min(1, W / 1200)));
   const step = W / count;
-  const circle = (cx, cy, r) =>
-    `M${cx - r} ${cy} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0 `;
-
   for (let i = 0; i <= count; i++) {
-    const x = i * step + rand(-step / 3, step / 3);
-    const h = rand(minH, maxH);
-    const top = H - h;
-
-    if (Math.random() < 0.45) {
-      // Feuillu : tronc + couronne ronde faite de plusieurs cercles.
-      const r = h * rand(0.2, 0.26);
-      const tw = Math.max(3, r * 0.22);
-      trunks += `M${x - tw / 2} ${H} L${x - tw / 2} ${top + r} L${x + tw / 2} ${top + r} L${x + tw / 2} ${H} Z `;
-      const cy = top + r * 1.3;
-      crowns += circle(x, cy, r);
-      crowns += circle(x - r * 0.75, cy + r * 0.45, r * 0.75);
-      crowns += circle(x + r * 0.75, cy + r * 0.4, r * 0.8);
-      crowns += circle(x, cy - r * 0.55, r * 0.7);
-      continue;
-    }
-
-    // Sapin en étages : chaque étage déborde un peu du précédent.
-    const w = h * rand(0.4, 0.55);
-    const tiers = 4;
-    pines += `L${x - w / 2} ${H} `;
-    for (let t = tiers; t >= 1; t--) {
-      const y = top + (h * (tiers - t + 1)) / (tiers + 0.6);
-      const half = (w / 2) * (1 - (t - 1) / (tiers + 1));
-      pines += `L${x - half} ${y} L${x - half * 0.55} ${y - h * 0.04} `;
-    }
-    pines += `L${x} ${top} `;
-    for (let t = 1; t <= tiers; t++) {
-      const y = top + (h * (tiers - t + 1)) / (tiers + 0.6);
-      const half = (w / 2) * (1 - (t - 1) / (tiers + 1));
-      pines += `L${x + half * 0.55} ${y - h * 0.04} L${x + half} ${y} `;
-    }
-    pines += `L${x + w / 2} ${H} `;
+    let x = i * step + rand(-step / 2.5, step / 2.5);
+    // Premier plan : de grands arbres seulement sur les bords, pour encadrer la carte.
+    if (sides) x = (i % 2 ? W - rand(-0.04, sides) * W : rand(-0.04, sides) * W);
+    const h = (rand(minH, maxH) / 100) * H;
+    const sc = cap ? Math.min(h, cap * W) : h;
+    d += Math.random() < pCon ? conifer(x, H, h, sc) : deciduous(x, H, h, detail, sc);
   }
-  pines += `L${W} ${H} Z`;
-
-  // Chemins séparés pour éviter que les formes superposées ne s'annulent.
-  svgPath(svg, pines);
-  if (trunks) svgPath(svg, trunks);
-  if (crowns) svgPath(svg, crowns);
+  if (rim) {
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("transform", `translate(${rim} ${-rim * 0.8})`);
+    g.setAttribute("class", "rim");
+    svg.appendChild(g);
+    svgPath(g, d);
+  }
+  svgPath(svg, d);
 }
 
 const forests = [
-  [".forest-far", { count: 26, minH: 45, maxH: 95 }],
-  [".forest-mid", { count: 16, minH: 55, maxH: 100 }],
-  [".forest-near", { count: 9, minH: 60, maxH: 100 }],
+  [".forest-distant", { count: 34, minH: 40, maxH: 85, conifer: 0.6, rim: 0, detail: 2, ground: 6 }],
+  [".forest-far", { count: 22, minH: 50, maxH: 95, conifer: 0.55, rim: 1.2, detail: 3, ground: 6 }],
+  [".forest-mid", { count: 11, minH: 60, maxH: 100, conifer: 0.45, rim: 1.8, detail: 3, ground: 8, cap: 0.5 }],
+  [".forest-near", { count: 3, minH: 105, maxH: 140, conifer: 0.25, rim: 3, detail: 4, sides: 0.12, cap: 0.8 }],
 ];
 
 function drawForests() {

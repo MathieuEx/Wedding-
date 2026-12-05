@@ -171,9 +171,16 @@ body {
   width: 110%;
   transform-origin: bottom center;
 }
-.forest-far  { height: 60%; fill: var(--terracotta); opacity: .45; animation: sway 16s ease-in-out infinite alternate; }
-.forest-mid  { height: 46%; fill: #4a1626;                       animation: sway 12s ease-in-out infinite alternate-reverse; }
-.forest-near { height: 32%; fill: #1a0910;                       animation: sway 9s ease-in-out infinite alternate; }
+/* Perspective atmosphérique : plus c'est loin, plus c'est clair, rosé et flou. */
+.forest-distant { height: 50%; fill: #7d3d4c; opacity: .55; filter: blur(2.2px); }
+.forest-far     { height: 58%; fill: #57233a; opacity: .85; filter: blur(1px); }
+.forest-mid     { height: 50%; fill: #2c1020; filter: blur(.3px); animation: sway 14s ease-in-out infinite alternate-reverse; }
+.forest-near    { left: -2%; width: 104%; height: 100%; fill: #10060b; animation: sway-soft 11s ease-in-out infinite alternate; }
+
+/* Liseré de lune sur les bords des silhouettes */
+.forest-far  .rim { fill: rgba(232, 170, 150, .35); }
+.forest-mid  .rim { fill: rgba(240, 190, 150, .32); }
+.forest-near .rim { fill: rgba(245, 210, 170, .22); }
 
 .mist {
   position: absolute;
@@ -181,13 +188,14 @@ body {
   width: 200%;
   height: 30%;
   background:
-    radial-gradient(ellipse at 20% 50%, rgba(245, 232, 207, .15), transparent 60%),
-    radial-gradient(ellipse at 55% 60%, rgba(232, 210, 173, .12), transparent 55%),
-    radial-gradient(ellipse at 85% 40%, rgba(245, 232, 207, .13), transparent 60%);
-  filter: blur(8px);
+    radial-gradient(ellipse at 20% 50%, rgba(245, 222, 207, .16), transparent 60%),
+    radial-gradient(ellipse at 55% 60%, rgba(232, 200, 183, .13), transparent 55%),
+    radial-gradient(ellipse at 85% 40%, rgba(245, 222, 207, .15), transparent 60%);
+  filter: blur(10px);
 }
-.mist-back  { bottom: 30%; animation: drift 40s linear infinite alternate; }
-.mist-front { bottom: 6%;  animation: drift 28s linear infinite alternate-reverse; opacity: .85; }
+.mist-far   { bottom: 26%; height: 22%; opacity: 1;  animation: drift 60s linear infinite alternate; }
+.mist-back  { bottom: 16%; animation: drift 44s linear infinite alternate-reverse; }
+.mist-front { bottom: -2%; animation: drift 30s linear infinite alternate; opacity: .9; }
 
 .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
@@ -697,7 +705,8 @@ body {
 }
 @keyframes flutter { from { transform: scaleX(1); } to { transform: scaleX(.3); } }
 @keyframes spark   { from { opacity: .1; } to { opacity: 1; } }
-@keyframes sway  { from { transform: skewX(-.8deg); } to { transform: skewX(.8deg); } }
+@keyframes sway  { from { transform: skewX(-.6deg); } to { transform: skewX(.6deg); } }
+@keyframes sway-soft { from { transform: skewX(-.25deg); } to { transform: skewX(.25deg); } }
 @keyframes drift { from { transform: translateX(0); } to { transform: translateX(25%); } }
 @keyframes leaf-fall {
   from { transform: translateY(0); }
