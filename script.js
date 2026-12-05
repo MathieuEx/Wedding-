@@ -65,11 +65,78 @@ const ics = [
 document.getElementById("add-calendar").href =
   "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
 
-/* ---------- Forêt : sapins et feuillus générés ---------- */
-
 function rand(min, max) {
   return min + Math.random() * (max - min);
 }
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+/* ---------- Ciel étoilé ----------
+   Centaines d'étoiles plus denses en haut du ciel, chacune avec sa taille,
+   sa teinte et son propre rythme de scintillement. */
+
+const starCanvas = document.getElementById("stars");
+const starCtx = starCanvas.getContext("2d");
+let stars = [];
+
+const STAR_TINTS = ["255, 250, 240", "245, 232, 207", "220, 228, 255", "255, 225, 200"];
+
+function makeStars() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = innerWidth, H = innerHeight;
+  starCanvas.width = W * dpr;
+  starCanvas.height = H * dpr;
+  starCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const count = Math.round(Math.min(600, (W * H) / 2500));
+  stars = [];
+  for (let i = 0; i < count; i++) {
+    // Densité décroissante vers l'horizon (carré d'un tirage uniforme).
+    const y = Math.random() ** 1.8 * H * 0.6;
+    const bright = Math.random() < 0.04;
+    stars.push({
+      x: rand(0, W),
+      y,
+      r: bright ? rand(1, 1.5) : rand(0.3, 1),
+      base: bright ? rand(0.7, 1) : rand(0.2, 0.7) * (1 - y / (H * 0.7)),
+      tint: pick(STAR_TINTS),
+      phase: rand(0, Math.PI * 2),
+      speed: rand(0.4, 2.2),
+      bright,
+    });
+  }
+}
+
+function drawStars(t) {
+  starCtx.clearRect(0, 0, innerWidth, innerHeight);
+  for (const s of stars) {
+    const a = s.base * (0.55 + 0.45 * Math.sin(s.phase + t * s.speed));
+    starCtx.fillStyle = `rgba(${s.tint}, ${a.toFixed(3)})`;
+    starCtx.beginPath();
+    starCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    starCtx.fill();
+    if (s.bright) {
+      const g = starCtx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 6);
+      g.addColorStop(0, `rgba(${s.tint}, ${(a * 0.35).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${s.tint}, 0)`);
+      starCtx.fillStyle = g;
+      starCtx.beginPath();
+      starCtx.arc(s.x, s.y, s.r * 6, 0, Math.PI * 2);
+      starCtx.fill();
+    }
+  }
+}
+
+// ~15 images/s suffisent pour un scintillement : économise la batterie.
+let lastStarFrame = 0;
+function starLoop(now) {
+  if (now - lastStarFrame > 66) {
+    drawStars(now / 1000);
+    lastStarFrame = now;
+  }
+  requestAnimationFrame(starLoop);
+}
+
+/* ---------- Forêt : sapins et feuillus générés ---------- */
+
 
 function svgPath(svg, d) {
   const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -146,19 +213,24 @@ function drawForests() {
 }
 
 drawForests();
+makeStars();
+if (reduceMotion) drawStars(0);
+else requestAnimationFrame(starLoop);
+
 let lastWidth = innerWidth;
 addEventListener("resize", () => {
   // Ignore les petits redimensionnements (barre d'adresse mobile).
   if (Math.abs(innerWidth - lastWidth) < 40) return;
   lastWidth = innerWidth;
   drawForests();
+  makeStars();
+  if (reduceMotion) drawStars(0);
 });
 
 /* ---------- Feuilles d'automne réalistes ----------
    Chaque feuille est unique : contour généré (érable, chêne, hêtre),
    dégradé de couleurs, nervures, taches et pli de la nervure centrale. */
 
-const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const fmt = (pts) => "M" + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(" L") + "Z";
 
 function angleDiff(a, b) {

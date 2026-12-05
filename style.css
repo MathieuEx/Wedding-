@@ -75,26 +75,30 @@ body {
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 80% 18%, rgba(245, 232, 207, .16) 0%, transparent 45%),
-    radial-gradient(ellipse at 50% 85%, rgba(200, 87, 30, .38) 0%, transparent 60%),
-    linear-gradient(180deg, #21101f 0%, #3f1a36 26%, var(--wine) 48%, var(--rust) 64%, #3a1418 82%, var(--night) 100%);
+    radial-gradient(ellipse 60% 45% at 82% 14%, rgba(245, 232, 207, .1) 0%, transparent 70%),
+    radial-gradient(ellipse 90% 40% at 50% 72%, rgba(200, 87, 30, .32) 0%, transparent 70%),
+    linear-gradient(180deg, #0d0712 0%, #1b0d1d 18%, #331530 36%, #5a1d36 52%, #8a3a2a 66%, #3a1418 82%, var(--night) 100%);
 }
 
-.stars {
+/* Ciel étoilé généré dans script.js (centaines d'étoiles qui scintillent) */
+#stars {
   position: absolute;
-  inset: 0 0 55% 0;
-  background-image:
-    radial-gradient(1px 1px at 10% 20%, #fff8 50%, transparent 51%),
-    radial-gradient(1px 1px at 25% 8%, #fff9 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 40% 30%, #fffa 50%, transparent 51%),
-    radial-gradient(1px 1px at 60% 12%, #fff8 50%, transparent 51%),
-    radial-gradient(1px 1px at 72% 36%, #fff7 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 92% 6%, #fff9 50%, transparent 51%),
-    radial-gradient(1px 1px at 5% 45%, #fff6 50%, transparent 51%);
-  animation: twinkle 5s ease-in-out infinite alternate;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
-/* Lune des moissons */
+/* Lune des moissons : mers sombres irrégulières, limbe assombri */
+.moon-halo {
+  position: absolute;
+  top: calc(8% - 160px);
+  right: calc(12% - 160px);
+  width: calc(clamp(80px, 11vw, 130px) + 320px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 232, 207, .22) 0%, rgba(230, 184, 92, .1) 28%, rgba(230, 184, 92, .03) 52%, transparent 70%);
+  animation: halo 8s ease-in-out infinite alternate;
+}
 .moon {
   position: absolute;
   top: 8%;
@@ -103,21 +107,62 @@ body {
   aspect-ratio: 1;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 30% 60%, rgba(185, 128, 48, .25) 0 12%, transparent 13%),
-    radial-gradient(circle at 62% 38%, rgba(185, 128, 48, .2) 0 8%, transparent 9%),
-    radial-gradient(circle at 38% 35%, #fffaf0, var(--cream) 35%, var(--gold) 75%, var(--ochre));
-  animation: moon-glow 6s ease-in-out infinite alternate;
+    radial-gradient(ellipse 22% 16% at 34% 40%, rgba(150, 110, 70, .32), transparent 70%),
+    radial-gradient(ellipse 16% 20% at 58% 30%, rgba(150, 110, 70, .26), transparent 70%),
+    radial-gradient(ellipse 26% 14% at 52% 62%, rgba(150, 110, 70, .28), transparent 70%),
+    radial-gradient(ellipse 10% 9% at 70% 52%, rgba(150, 110, 70, .22), transparent 70%),
+    radial-gradient(circle 5px at 40% 74%, rgba(255, 252, 240, .5), transparent 70%),
+    radial-gradient(circle at 42% 38%, #fffbf0 0%, #f6ead2 40%, #e8cf9c 72%, #c99b55 100%);
+  box-shadow:
+    inset -10px -8px 22px rgba(120, 70, 30, .35),
+    inset 4px 4px 10px rgba(255, 255, 255, .35),
+    0 0 30px 6px rgba(245, 232, 207, .35),
+    0 0 90px 30px rgba(230, 184, 92, .16);
 }
 
+/* Voile de nuages translucides qui dérive lentement */
+.clouds { position: absolute; inset: 0 0 45% 0; }
+.clouds i {
+  position: absolute;
+  left: -30%;
+  width: 160%;
+  height: 26%;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 30% 50% at 25% 50%, rgba(205, 160, 170, .1), transparent 70%),
+    radial-gradient(ellipse 22% 40% at 55% 45%, rgba(220, 180, 170, .09), transparent 70%),
+    radial-gradient(ellipse 28% 45% at 82% 55%, rgba(205, 160, 170, .1), transparent 70%);
+  filter: blur(10px);
+  animation: drift 90s linear infinite alternate;
+}
+.clouds i:nth-child(1) { top: 6%; }
+.clouds i:nth-child(2) { top: 24%; animation-duration: 120s; animation-direction: alternate-reverse; opacity: .8; }
+.clouds i:nth-child(3) { top: 46%; animation-duration: 150s; opacity: .6; }
+
+/* Faisceaux de lune doux, filtrés par la brume */
 .rays {
   position: absolute;
-  inset: -20% -10% 0;
-  background: repeating-conic-gradient(from 200deg at 82% 12%,
-    rgba(245, 232, 207, .07) 0deg 4deg, transparent 4deg 14deg);
-  mask-image: linear-gradient(180deg, #000 0%, transparent 75%);
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 75%);
-  animation: rays 14s ease-in-out infinite alternate;
+  inset: 0;
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .6) 45%, transparent 85%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .6) 45%, transparent 85%);
 }
+.rays i {
+  position: absolute;
+  top: 14%;
+  right: 16%;
+  width: 7vw;
+  min-width: 40px;
+  height: 120vh;
+  transform-origin: 50% 0;
+  background: linear-gradient(180deg, rgba(245, 232, 207, .2), rgba(245, 232, 207, .06) 50%, transparent);
+  filter: blur(14px);
+  animation: ray 12s ease-in-out infinite alternate;
+}
+.rays i:nth-child(1) { transform: rotate(18deg); }
+.rays i:nth-child(2) { transform: rotate(32deg); width: 4vw; animation-delay: -3s; }
+.rays i:nth-child(3) { transform: rotate(45deg); width: 9vw; animation-delay: -6s; opacity: .8; }
+.rays i:nth-child(4) { transform: rotate(60deg); width: 3vw; animation-delay: -2s; }
+.rays i:nth-child(5) { transform: rotate(74deg); width: 6vw; animation-delay: -8s; opacity: .6; }
 
 .forest {
   position: absolute;
@@ -629,11 +674,8 @@ body {
   0%   { transform: translateY(-6px); opacity: .3; text-shadow: 0 0 24px #ffd9a0; }
   100% { transform: none; opacity: 1; }
 }
-@keyframes twinkle { from { opacity: .4; } to { opacity: 1; } }
-@keyframes moon-glow {
-  from { box-shadow: 0 0 40px 10px rgba(245, 232, 207, .28), 0 0 120px 40px rgba(230, 184, 92, .14); }
-  to   { box-shadow: 0 0 55px 16px rgba(245, 232, 207, .4), 0 0 170px 60px rgba(230, 184, 92, .22); }
-}
+@keyframes halo { from { opacity: .75; } to { opacity: 1; } }
+@keyframes ray  { from { opacity: .45; } to { opacity: 1; } }
 @keyframes shroom-glow {
   from { filter: drop-shadow(0 0 2px rgba(255, 90, 60, .2)); }
   to   { filter: drop-shadow(0 0 10px rgba(255, 120, 80, .55)); }
@@ -655,7 +697,6 @@ body {
 }
 @keyframes flutter { from { transform: scaleX(1); } to { transform: scaleX(.3); } }
 @keyframes spark   { from { opacity: .1; } to { opacity: 1; } }
-@keyframes rays  { from { opacity: .5; transform: rotate(-1.5deg); } to { opacity: 1; transform: rotate(1.5deg); } }
 @keyframes sway  { from { transform: skewX(-.8deg); } to { transform: skewX(.8deg); } }
 @keyframes drift { from { transform: translateX(0); } to { transform: translateX(25%); } }
 @keyframes leaf-fall {
