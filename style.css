@@ -45,6 +45,8 @@
   --old: "IM Fell English", "Garamond", "Georgia", serif;
   --caps: "Cinzel Decorative", "IM Fell English", serif;
   --gothic: "UnifrakturMaguntia", "Old English Text MT", serif;
+  /* Taille de la lune : suit l'écran, du téléphone au grand moniteur */
+  --moon: clamp(72px, 8vw + 24px, 180px);
 }
 
 * { box-sizing: border-box; }
@@ -59,7 +61,12 @@ body {
   display: grid;
   grid-template-rows: 1fr auto;
   place-items: center;
-  padding: 32px 16px;
+  /* Marges de sécurité : encoche et barre d'accueil des iPhone */
+  padding:
+    max(32px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(32px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
   overflow-x: hidden;
   background: var(--night);
   color: var(--ink);
@@ -93,7 +100,7 @@ body {
   position: absolute;
   top: calc(8% - 160px);
   right: calc(12% - 160px);
-  width: calc(clamp(80px, 11vw, 130px) + 320px);
+  width: calc(var(--moon) + 320px);
   aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(245, 232, 207, .22) 0%, rgba(230, 184, 92, .1) 28%, rgba(230, 184, 92, .03) 52%, transparent 70%);
@@ -103,7 +110,7 @@ body {
   position: absolute;
   top: 8%;
   right: 12%;
-  width: clamp(80px, 11vw, 130px);
+  width: var(--moon);
   aspect-ratio: 1;
   border-radius: 50%;
   background:
@@ -228,7 +235,7 @@ body {
 .grove {
   position: absolute;
   bottom: 0;
-  width: clamp(170px, 27vw, 380px);
+  width: clamp(130px, 27vw, 440px);
   overflow: visible;
   /* Éclairage de nuit : personnages un peu moins vifs que sous le soleil */
   filter: brightness(.86) saturate(.92);
@@ -704,9 +711,33 @@ body {
   .place span { letter-spacing: .1em; }
 }
 
+/* Grands écrans : tout grandit un peu, la carte et les nains suivent */
+@media (min-width: 1600px) { html { font-size: 17px; } .card { max-width: 720px; } }
+@media (min-width: 2200px) { html { font-size: 19px; } .card { max-width: 820px; } .grove { width: clamp(130px, 22vw, 560px); } }
+
+/* Très petits écrans (pliables, vieux téléphones) : compte à rebours en 2 × 2 */
+@media (max-width: 340px) {
+  .card { padding: 46px 14px 36px; }
+  .countdown { grid-template-columns: repeat(2, 1fr); max-width: 220px; margin-inline: auto; }
+  .unit small { font-size: .58rem; letter-spacing: .1em; }
+  .title { font-size: 2.5rem; }
+}
+
+/* Tablettes en portrait : carte un peu plus large, décor plus présent */
+@media (min-width: 700px) and (max-width: 1100px) and (orientation: portrait) {
+  .card { max-width: 600px; }
+  .grove { width: clamp(180px, 30vw, 320px); }
+}
+
 /* Téléphones en paysage : écran peu haut, on resserre les espacements */
 @media (max-height: 500px) and (orientation: landscape) {
-  body { padding: 24px 16px; }
+  body {
+    padding:
+      max(24px, env(safe-area-inset-top))
+      max(16px, env(safe-area-inset-right))
+      max(24px, env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+  }
   .card { padding: 40px 28px 34px; }
   .subtitle { margin-top: 6px; }
   .title { font-size: clamp(2.4rem, 7vw, 3.4rem); }
@@ -717,6 +748,49 @@ body {
   .actions { margin-top: 20px; }
   .note { margin-top: 18px; }
   .grove { width: clamp(150px, 20vw, 220px); }
+}
+
+/* Téléphones couchés : la carte passe en deux colonnes pour tenir à l'écran.
+   À gauche l'annonce (prénoms, date, lieu), à droite compte à rebours et boutons. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .card {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    column-gap: 22px;
+    align-items: center;
+    max-width: 780px;
+  }
+  .eyebrow, .subtitle, .title, .divider, .date, .place { grid-column: 1; }
+  .title { font-size: clamp(1.7rem, 4.4vw, 2.7rem); white-space: nowrap; }
+  .divider { width: 100%; margin: 8px auto; }
+  .date { font-size: clamp(1.15rem, 2.8vw, 1.6rem); }
+  .place { font-size: 1.1rem; }
+  .countdown { grid-column: 2; grid-row: 1 / span 3; align-self: end; margin: 0 0 6px; }
+  .done      { grid-column: 2; grid-row: 1 / span 3; }
+  .actions   { grid-column: 2; grid-row: 4 / span 2; margin-top: 10px; }
+  .note      { grid-column: 2; grid-row: 6; margin-top: 0; }
+  .actions .btn { flex: 1 1 100%; }
+}
+
+/* Paysage très bas (petits téléphones couchés) : version compacte */
+@media (max-height: 380px) and (orientation: landscape) {
+  body { padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+  .card { padding: 26px 24px 24px; max-width: 560px; }
+  .eyebrow { font-size: .7rem; }
+  .subtitle { font-size: 1rem; margin-top: 2px; }
+  .title { margin-top: 2px; }
+  .divider { margin: 6px auto; }
+  .divider svg { width: 20px; height: 24px; }
+  .place { margin-top: 2px; }
+  .countdown { margin: 0 0 4px; gap: 6px; }
+  .unit { padding: 8px 4px 6px; }
+  .unit span { font-size: 1.5rem; }
+  .unit small { margin-top: 4px; font-size: .5rem; }
+  .actions { margin-top: 8px; gap: 8px; }
+  .btn { padding: 9px 18px; }
+  .note { font-size: 1rem; }
+  .site-footer { margin-top: 14px; }
+  .grove { width: clamp(120px, 18vw, 180px); }
 }
 
 /* ---------- Animations ---------- */
