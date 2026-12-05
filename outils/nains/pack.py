@@ -6,13 +6,16 @@ import sys
 WORK, SCALE, DST, URL = sys.argv[1], float(sys.argv[2]), sys.argv[3], sys.argv[4]
 os.makedirs(DST, exist_ok=True)
 FPS = {}
-man = {}
+# CLIPS=a,b : ne refaire que ces planches, les autres restent celles déjà publiées.
+ONLY = [c for c in os.environ.get("CLIPS", "").split(",") if c]
+man = json.load(open(f"{DST}/manifest.json")) if ONLY and os.path.exists(f"{DST}/manifest.json") else {}
 for d in sorted(glob.glob(f"{WORK}/frames/*/")):
     clips = {}
     for p in sorted(glob.glob(d + "*.png")):
         clip = re.match(r"(.+)_\d+\.png", os.path.basename(p)).group(1)
         clips.setdefault(clip, []).append(p)
     for clip, ps in clips.items():
+        if ONLY and clip not in ONLY: continue
         fr = [Image.open(p) for p in ps]
         w, h = fr[0].size
         W, H = round(w * SCALE), round(h * SCALE)

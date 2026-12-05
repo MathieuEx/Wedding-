@@ -6,10 +6,11 @@ from scipy import ndimage as ndi
 
 out = sys.argv[1]; ins = sys.argv[2:]
 ims = [np.asarray(Image.open(p).convert("RGBA")).astype(np.float32) / 255 for p in ins]
-# Option ALIGN_BOTTOM : poses posées sur la même ligne de sol.
+# Option ALIGN_BOTTOM : poses posées sur la même ligne de sol
+# (ALIGN_BOTTOM=1 : la plus basse ; ALIGN_BOTTOM=y : cette ligne, en pixels de l'aquarelle).
 if os.environ.get("ALIGN_BOTTOM"):
     bottoms = [np.where(im[..., 3] > 0.05)[0].max() for im in ims]
-    ref = max(bottoms)
+    ref = int(os.environ["ALIGN_BOTTOM"]) if os.environ["ALIGN_BOTTOM"] != "1" else max(bottoms)
     ims = [np.roll(im, ref - b, axis=0) for im, b in zip(ims, bottoms)]
 # Cadre commun : mêmes pieds, mêmes proportions d'une pose à l'autre.
 union = np.zeros(ims[0].shape[:2], bool)

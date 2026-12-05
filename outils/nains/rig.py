@@ -25,6 +25,8 @@ k = cfg.get("scale", 0.5)
 sc.render.resolution_x, sc.render.resolution_y = round(W * k), round(H * k)
 sc.render.resolution_percentage = 100
 sc.render.fps = 24
+# EEVEE_SAMPLES : moins d'échantillons pour un rendu logiciel (sans carte graphique) plus rapide.
+if os.environ.get("EEVEE_SAMPLES"): sc.eevee.taa_render_samples = int(os.environ["EEVEE_SAMPLES"])
 
 cam_data = bpy.data.cameras.new("cam"); cam_data.type = "ORTHO"; cam_data.ortho_scale = max(W, H) * S
 cam = bpy.data.objects.new("cam", cam_data); sc.collection.objects.link(cam)

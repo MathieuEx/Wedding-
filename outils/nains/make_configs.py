@@ -132,27 +132,120 @@ show = rig("pose14", [469, 640], [
     "armB":  [K(0, r=-4), K(20), K(83, r=3)],
 }}})
 
-sit_bones = [
-    B("root", [330, 615], [330, 515]),
-    B("spine", [330, 515], [372, 410], "root"),
-    B("head", [392, 380], [410, 300], "spine"),
-    B("hat", [440, 270], [565, 95], "head"),
-    B("armR", [470, 420], [455, 565], "spine"),
-    B("legA", [270, 545], [90, 545], "root"),
-    B("legB", [330, 570], [322, 625], "root"),
-]
-sit = rig("sleep8", [497, 640], sit_bones, {
+# ——— Dormeur ———
+# Boucle : couché (9) → se redresse (18) → assis, se réveille (8) → se lève (16)
+# → s'étire (7) → baisse les bras (15) → vacille (16) → tombe assis (17)
+# → pique du nez (8) → s'affale sur le côté (18) → se recouche (9).
+# 8 et 17 sont retournées (jambes à droite, comme 18 et 9).
+sit = rig("sleep8", [497, 640], [
+    B("root", [265, 610], [265, 520]),
+    B("spine", [265, 520], [235, 390], "root"),
+    B("head", [235, 360], [225, 270], "spine"),
+    B("hat", [225, 230], [130, 85], "head"),
+    B("armL", [165, 400], [80, 570], "spine"),
+    B("legA", [300, 530], [440, 520], "root"),
+    B("legB", [280, 560], [280, 612], "root"),
+], {
   "wake": {"frames": 43, "keys": {
-    "spine": [K(0, r=3, sy=0.97), K(5, r=-2, sy=1.03), K(12), K(42)],
-    "head":  [K(0, r=6, y=5), K(5, r=-3, y=-2), K(10), K(18, r=-5), K(28, r=5), K(38), K(42)],
-    "hat":   [K(0, r=4), K(6, r=-6), K(12, r=4), K(20, r=-2), K(30, r=2), K(42)],
+    "spine": [K(0, r=-3, sy=0.97), K(5, r=2, sy=1.03), K(12), K(42)],
+    "head":  [K(0, r=-6, y=5), K(5, r=3, y=-2), K(10), K(18, r=5), K(28, r=-5), K(38), K(42)],
+    "hat":   [K(0, r=-4), K(6, r=6), K(12, r=-4), K(20, r=2), K(30, r=-2), K(42)],
   }},
   "nod": {"frames": 48, "loop": True, "keys": {
-    "head":  [K(0), K(34, r=5, y=6), K(40, r=-1.5, y=-1), K(44), K(48)],
-    "spine": [K(0), K(34, r=2, sy=0.985), K(40, r=-0.5), K(48)],
-    "hat":   [K(0), K(20, r=1), K(36, r=4), K(41, r=-4), K(45, r=1), K(48)],
+    "head":  [K(0), K(34, r=-5, y=6), K(40, r=1.5, y=-1), K(44), K(48)],
+    "spine": [K(0), K(34, r=-2, sy=0.985), K(40, r=0.5), K(48)],
+    "hat":   [K(0), K(20, r=-1), K(36, r=-4), K(41, r=4), K(45, r=-1), K(48)],
   }},
-})
+}, soft=18)
+
+# 16 : genoux pliés, bras ballants. Sert à se relever (getup) et à vaciller (sway).
+wobble = rig("sleep16", [497, 640], [
+    B("root", [265, 612], [265, 485]),
+    B("spine", [265, 485], [265, 330], "root"),
+    B("head", [272, 300], [278, 210], "spine"),
+    B("hat", [245, 160], [145, 45], "head"),
+    B("armL", [150, 320], [120, 480], "spine"),
+    B("armR", [380, 320], [425, 465], "spine"),
+    B("legL", [225, 505], [200, 605], "root"),
+    B("legR", [320, 505], [330, 605], "root"),
+], {
+  "getup": {"frames": 30, "keys": {
+    "spine": [K(0, y=14, sy=0.93), K(18, y=-2, sy=1.02), K(29, sy=1)],
+    "head":  [K(0, r=5, y=4), K(16, r=-2), K(29, r=1)],
+    "hat":   [K(0, r=4), K(10, r=-4), K(20, r=2), K(29)],
+    "armL":  [K(0, r=6), K(14, r=-5), K(29, r=-2)],
+    "armR":  [K(0, r=-6), K(14, r=5), K(29, r=2)],
+  }},
+  "sway": {"frames": 60, "keys": {
+    "root":  [K(0), K(14, r=2.5), K(30, r=-2.5), K(44, r=1.5), K(59, r=-1)],
+    "spine": [K(0), K(40, y=2), K(52, r=-3, y=10, sy=0.95), K(59, r=-5, y=18, sy=0.92)],
+    "head":  [K(0, r=1), K(12, r=-4), K(26, r=5), K(40, r=-3, y=2), K(59, r=-6, y=4)],
+    "hat":   [K(0), K(8, r=3), K(20, r=-4), K(34, r=4), K(48, r=-2), K(59, r=3)],
+    "armL":  [K(0, r=-2), K(16, r=-6), K(32, r=5), K(46, r=-3), K(59, r=8)],
+    "armR":  [K(0, r=2), K(16, r=-5), K(32, r=6), K(46, r=-2), K(59, r=-8)],
+  }},
+}, soft=16)
+
+# 15 : fin du bâillement, poings près des oreilles ; les bras retombent.
+lower = rig("sleep15", [497, 640], [
+    B("root", [265, 615], [265, 490]),
+    B("spine", [265, 490], [265, 330], "root"),
+    B("head", [275, 300], [280, 210], "spine"),
+    B("hat", [240, 160], [150, 15], "head"),
+    B("armL", [195, 295], [110, 305], "spine"),
+    B("foreL", [110, 305], [160, 230], "armL"),
+    B("armR", [345, 295], [420, 300], "spine"),
+    B("foreR", [420, 300], [375, 205], "armR"),
+    B("legL", [230, 520], [205, 610], "root"),
+    B("legR", [320, 520], [330, 610], "root"),
+], {"lower": {"frames": 36, "keys": {
+    "spine": [K(0, sy=1.02), K(14, sy=1.01), K(35, y=4, sy=0.97)],
+    "head":  [K(0, r=-3), K(16, r=2), K(35, r=6, y=3)],
+    "hat":   [K(0, r=-3), K(10, r=3), K(22, r=-2), K(35, r=2)],
+    "armL":  [K(0, r=8), K(12, r=4), K(35, r=-12)],
+    "foreL": [K(0, r=-4), K(35, r=-8)],
+    "armR":  [K(0, r=-8), K(12, r=-4), K(35, r=12)],
+    "foreR": [K(0, r=4), K(35, r=8)],
+}}}, soft=12)
+
+# 17 : il tombe assis, se rattrape d'une main, rebondit et se redresse un peu.
+plop = rig("sleep17", [497, 640], [
+    B("root", [300, 612], [300, 525]),
+    B("spine", [300, 525], [245, 370], "root"),
+    B("head", [240, 345], [220, 260], "spine"),
+    B("hat", [200, 230], [75, 75], "head"),
+    B("armL", [175, 400], [75, 565], "spine"),
+    B("legA", [330, 540], [445, 520], "root"),
+    B("legB", [290, 570], [290, 615], "root"),
+], {"plop": {"frames": 40, "keys": {
+    "spine": [K(0, r=2, y=-12, sy=1.03), K(6, r=-3, y=3, sy=0.95), K(13, r=-5, sy=1.01), K(24, r=-2, sy=0.995), K(39, r=2, sy=1)],
+    "head":  [K(0, r=-4), K(7, r=6, y=3), K(16, r=-4), K(28, r=2), K(39)],
+    "hat":   [K(0, r=-5), K(8, r=7), K(17, r=-5), K(27, r=3), K(39)],
+    "legA":  [K(0, r=-6), K(7, r=2), K(14), K(39)],
+    "armL":  [K(0, r=-4), K(6, r=2), K(39)],
+}}}, soft=18)
+
+# 18 : appuyé sur le coude, entre assis et couché. Il s'affale (slump) ou se redresse (up).
+side_bones = [
+    B("root", [370, 600], [370, 555]),
+    B("chest", [370, 555], [230, 470], "root"),
+    B("head", [215, 460], [140, 410], "chest"),
+    B("hat", [130, 390], [35, 195], "head"),
+    B("hand", [205, 520], [175, 600], "root"),
+    B("legs", [400, 560], [490, 565], "root"),
+]
+side = rig("sleep18", [497, 640], side_bones, {
+  "slump": {"frames": 44, "keys": {
+    "chest": [K(0, r=12, sy=1.02), K(26, r=-1), K(34, r=1), K(43, r=-4, sy=0.98)],
+    "head":  [K(0, r=-8), K(24, r=3), K(32, r=-1), K(43, r=-5, y=4)],
+    "hat":   [K(0, r=-4), K(14, r=4), K(28, r=-3), K(43, r=2)],
+  }},
+  "up": {"frames": 36, "keys": {
+    "chest": [K(0, r=-4, sy=0.98), K(8, r=-5), K(26, r=10, sy=1.02), K(35, r=13, sy=1.02)],
+    "head":  [K(0, r=-5, y=4), K(14, r=-2), K(28, r=-9), K(35, r=-8)],
+    "hat":   [K(0, r=2), K(12, r=-3), K(24, r=4), K(35, r=-2)],
+  }},
+}, soft=18)
 
 stretch = rig("sleep7", [497, 640], [
     B("root", [330, 615], [330, 505]),
@@ -191,6 +284,7 @@ walkM["out"] = OUT + "walkM"
 walkM["layers"].insert(3, {"name": "shroom", "image": F3 + "shroom-walk.png", "bones": ["armF"]})
 walkM["clips"] = {"walkM": walkM["clips"]["walk"]}
 for name, c in [("walk", walk), ("walkM", walkM), ("reach", reach), ("crouch", crouch), ("pick", pick), ("rise", rise),
-                ("show", show), ("sit", sit), ("stretch", stretch), ("lie", lie)]:
+                ("show", show), ("sit", sit), ("stretch", stretch), ("lie", lie),
+                ("wobble", wobble), ("lower", lower), ("plop", plop), ("side", side)]:
     json.dump(c, open(f"{WORK}/{name}.json", "w"), indent=1)
 print("ok")
