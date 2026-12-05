@@ -3,6 +3,7 @@ blender --background --factory-startup --python rig.py -- config.json
 Repère du config : pixels de l'image d'origine (x à droite, y vers le bas),
 angles en degrés, positifs = sens horaire à l'écran."""
 import bpy, json, sys, math, os, time
+from mathutils import Vector
 T0 = time.time()
 import numpy as np
 
@@ -123,6 +124,12 @@ def render_clip(name, clip, outdir):
         import time; t = time.time()
         bpy.ops.render.render(write_still=True)
         print("FRAME", f, round(time.time() - t, 2))
+        # TRACK="os:x,y;os:x,y" : où passe un point de l'image d'origine attaché à un os.
+        for tr in filter(None, os.environ.get("TRACK", "").split(";")):
+            bn, xy = tr.split(":"); x, y = map(float, xy.split(","))
+            pb = arm.pose.bones[bn]
+            v = arm.matrix_world @ pb.matrix @ pb.bone.matrix_local.inverted() @ Vector(P(x, y))
+            print("TRACK", name, f, bn, round(v.x / S, 1), round(-v.y / S, 1))
     print("CLIP", name, len(frames))
 
 print("SETUP", round(time.time() - T0, 2))

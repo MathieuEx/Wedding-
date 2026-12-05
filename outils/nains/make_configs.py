@@ -13,60 +13,123 @@ def rig(img, size, bones, clips, soft=20):
             "clips": clips}
 K = lambda f, **kw: dict(f=f, **kw)
 
-bend = rig("pose4", [469, 640], [
-    B("root", [250, 625], [250, 505]),
-    B("spine", [250, 505], [282, 345], "root"),
-    B("head", [290, 330], [322, 270], "spine"),
-    B("hat", [305, 245], [335, 60], "head"),
-    B("armF", [322, 385], [392, 500], "spine"),
-    B("legL", [175, 520], [160, 605], "root"),
-    B("legR", [300, 520], [300, 605], "root"),
-    B("shroom", [388, 602], [395, 545], "root"),
-], {"bend": {"frames": 53, "keys": {
-    "root":  [K(0, y=-6), K(12, y=2), K(20), K(52)],
-    "spine": [K(0, r=-9), K(14, r=1.5), K(22, r=-0.5), K(30), K(52, r=0.8, sy=1.01)],
-    "head":  [K(0, r=-5), K(16, r=2), K(28, r=1), K(40, r=2.5), K(52, r=1.5)],
-    "hat":   [K(0, r=-3), K(10, r=-4), K(20, r=4), K(30, r=-1.5), K(40, r=1), K(52)],
-    "armF":  [K(0, r=-12), K(18, r=3), K(30), K(42, r=4), K(52, r=2)],
+import math
+def rot(p, c, deg):
+    """Rotation d'un point de l'image (y vers le bas), degrés positifs = sens horaire."""
+    a = math.radians(deg); dx, dy = p[0] - c[0], p[1] - c[1]
+    return (c[0] + dx * math.cos(a) - dy * math.sin(a), c[1] + dx * math.sin(a) + dy * math.cos(a))
+def ease(pts, f):
+    """Courbe douce passant par les points (image, valeur)."""
+    for (f0, v0), (f1, v1) in zip(pts, pts[1:]):
+        if f0 <= f <= f1:
+            k = (f - f0) / (f1 - f0); k = k * k * (3 - 2 * k)
+            return v0 + (v1 - v0) * k
+    return pts[-1][1] if f > pts[-1][0] else pts[0][1]
+
+# Cueilleur, images 11 à 14 (retournées pour regarder à droite) : il se penche,
+# s'accroupit, s'agenouille, tire le champignon, se relève et le montre.
+reach = rig("pose11", [469, 640], [
+    B("root", [200, 600], [200, 470]),
+    B("spine", [200, 470], [240, 335], "root"),
+    B("head", [250, 320], [275, 240], "spine"),
+    B("hat", [272, 228], [318, 20], "head"),
+    B("armF", [295, 365], [345, 465], "spine"),
+    B("armB", [135, 370], [160, 445], "spine"),
+], {"reach": {"frames": 36, "keys": {
+    "spine": [K(0, r=-6, sy=1.02), K(22, r=0.5), K(35, r=1.5)],
+    "head":  [K(0, r=-5), K(20, r=2), K(35, r=3)],
+    "hat":   [K(0, r=-2), K(10, r=-4), K(22, r=3), K(35, r=1)],
+    "armF":  [K(0, r=12), K(24, r=0), K(35, r=-2)],
+    "armB":  [K(0, r=-6), K(24), K(35)],
 }}})
 
-kneel = rig("pose5", [469, 640], [
-    B("root", [220, 625], [220, 520]),
-    B("spine", [220, 520], [262, 385], "root"),
-    B("head", [282, 355], [322, 290], "spine"),
-    B("hat", [300, 255], [300, 30], "head"),
-    B("armF", [340, 420], [400, 520], "spine"),
-    B("armB", [185, 455], [240, 495], "spine"),
-    B("legK", [130, 560], [110, 612], "root"),
-    B("legF", [262, 560], [272, 612], "root"),
-    B("shroomH", [385, 605], [385, 585], "root"),
-    B("shroomL", [352, 600], [352, 572], "root"),
-    B("shroomR", [430, 600], [430, 565], "root"),
-], {"kneel": {"frames": 72, "keys": {
-    "root":  [K(0, y=-14), K(9, y=3), K(15), K(71)],
-    "spine": [K(0, r=-6, sy=1.02), K(9, r=1, sy=0.97), K(16), K(30), K(38, r=-3), K(46, r=-4), K(52, r=1), K(60), K(71, sy=1.01)],
-    "head":  [K(0, r=-3), K(16, r=1), K(36, r=-2), K(46, r=-4), K(54, r=1), K(71)],
-    "hat":   [K(0, r=-2), K(12, r=4), K(22, r=-2), K(32), K(42, r=-3), K(52, r=3), K(62, r=-1), K(71)],
-    "armF":  [K(0, r=-8), K(16, r=2), K(30), K(38, r=-6), K(46, r=-10), K(52, r=-4), K(60), K(71)],
+crouch = rig("pose12", [469, 640], [
+    B("root", [170, 600], [170, 470]),
+    B("spine", [170, 470], [200, 340], "root"),
+    B("head", [225, 320], [255, 240], "spine"),
+    B("hat", [255, 225], [350, 50], "head"),
+    B("armF", [285, 385], [360, 500], "spine"),
+    B("armB", [115, 385], [165, 465], "spine"),
+], {"crouch": {"frames": 30, "keys": {
+    "spine": [K(0, r=-5, sy=1.04), K(18, sy=0.995), K(29, r=1, sy=0.99)],
+    "head":  [K(0, r=-2), K(16, r=2), K(29, r=2)],
+    "hat":   [K(0, r=-3), K(12, r=3), K(22, r=-1), K(29)],
+    "armF":  [K(0, r=-4), K(20), K(29, r=2)],
+    "armB":  [K(0, r=-3), K(20), K(29)],
 }}})
 
-basket = rig("pose6", [469, 640], [
-    B("root", [330, 625], [330, 505]),
-    B("spine", [330, 505], [300, 335], "root"),
-    B("head", [300, 305], [262, 240], "spine"),
-    B("hat", [280, 185], [178, 18], "head"),
-    B("armBk", [300, 400], [208, 440], "spine"),
-    B("basket", [205, 455], [125, 575], "armBk"),
-    B("armR", [385, 385], [332, 442], "spine"),
-    B("legL", [300, 525], [292, 612], "root"),
-    B("legR", [392, 525], [402, 612], "root"),
-], {"basket": {"frames": 96, "keys": {
-    "root":  [K(0), K(6, y=-12), K(11, y=1), K(14), K(19, y=-7), K(24, y=0.5), K(27), K(95)],
-    "spine": [K(0), K(6, sy=1.03), K(11, sy=0.96), K(15), K(19, sy=1.02), K(24, sy=0.98), K(28), K(50, sy=1.012), K(72), K(95, sy=1.01)],
-    "head":  [K(0, r=2), K(20, r=-2), K(40, r=3), K(60, r=-1), K(80, r=2), K(95, r=1)],
-    "hat":   [K(0), K(8, r=-5), K(14, r=4), K(21, r=-4), K(28, r=3), K(36, r=-1.5), K(46, r=0.5), K(95)],
-    "armBk": [K(0), K(40), K(52, r=6), K(64, r=4), K(76), K(95)],
-    "armR":  [K(0), K(30, r=-4), K(60, r=3), K(95)],
+# À genoux : la main se pose sur le chapeau du champignon, le tire et le soulève.
+# Le champignon (calque à part, sous la main) suit exactement la main dès la prise.
+P13, S13, G13 = (150, 480), (290, 400), (388, 542)       # tête du buste, épaule, point de prise
+GRAB = 34
+SP = [(0, -4), (12, -3), (GRAB - 2, 0), (GRAB + 4, 0), (64, -3), (80, -2.5), (95, -3)]
+AF = [(0, -2), (14, -3), (GRAB - 2, 0), (GRAB + 2, 0), (64, -12), (80, -10), (95, -12)]
+SC = [(0, 1), (GRAB, 1), (70, 0.9), (95, 0.9)]
+def hand(p, f):                                          # où va un point tenu par la main
+    return rot(rot(p, S13, ease(AF, f)), P13, ease(SP, f))
+def unhand(p):                                           # inverse, à l'instant de la prise
+    return rot(rot(p, P13, -ease(SP, GRAB)), S13, -ease(AF, GRAB))
+pick_keys = {"spine": [], "armF": [], "shroom": [],
+    "root":  [K(0, y=-5), K(12), K(95)],
+    "head":  [K(0, r=-2), K(18, r=3), K(GRAB, r=4), K(56, r=-3), K(72, r=-4), K(95, r=-3)],
+    "hat":   [K(0, r=-3), K(10, r=3), K(20, r=-1), K(GRAB), K(50, r=-4), K(62, r=3), K(74, r=-1), K(95)],
+    "armB":  [K(0, r=-3), K(16), K(95)],
+}
+for f in range(96):
+    pick_keys["spine"].append(K(f, r=round(ease(SP, f), 3), sy=round(ease([(0, 1.03), (12, 1), (95, 1)], f), 4)))
+    pick_keys["armF"].append(K(f, r=round(ease(AF, f), 3)))
+    if f <= GRAB:
+        pick_keys["shroom"].append(K(f))
+    else:
+        h = hand(unhand(G13), f)
+        th = ease(AF, f) + ease(SP, f) - ease(AF, GRAB) - ease(SP, GRAB)
+        k = ease(SC, f)
+        pick_keys["shroom"].append(K(f, x=round(h[0] - G13[0], 2), y=round(h[1] - G13[1], 2), r=round(th, 3), sx=round(k, 4), sy=round(k, 4)))
+pick_bones = [
+    B("root", [150, 600], [150, 480]),
+    B("spine", [150, 480], [190, 350], "root"),
+    B("head", [235, 320], [270, 250], "spine"),
+    B("hat", [270, 235], [340, 20], "head"),
+    B("armF", [290, 400], [385, 545], "spine"),
+    B("armB", [190, 400], [220, 465], "spine"),
+    B("shroom", list(G13), [G13[0], G13[1] - 40]),
+]
+pick = {"size": [469, 640], "scale": 0.6, "grid": 8, "out": OUT + "pose13", "bones": pick_bones,
+    "layers": [
+        {"name": "shroom", "image": F3 + "shroom.png", "bones": ["shroom"]},
+        {"name": "body", "image": F3 + "pose13-corps.png", "bones": [b["name"] for b in pick_bones[:-1]], "soft": 20},
+    ],
+    "clips": {"pick": {"frames": 96, "keys": pick_keys}}}
+
+# Il se relève (pose accroupie), le champignon sous les doigts.
+rise_bones = crouch["bones"]
+rise = {"size": [469, 640], "scale": 0.6, "grid": 8, "out": OUT + "rise", "bones": rise_bones,
+    "layers": [
+        {"name": "shroom", "image": F3 + "shroom-rise.png", "bones": ["armF"]},
+        {"name": "body", "image": F3 + "pose12.png", "bones": [b["name"] for b in rise_bones], "soft": 20},
+    ],
+    "clips": {"rise": {"frames": 30, "keys": {
+        "spine": [K(0, r=2, sy=0.97), K(16, r=-2, sy=1.03), K(29, r=-4, sy=1.05)],
+        "head":  [K(0, r=-3), K(14, r=-2), K(29, r=-4)],
+        "hat":   [K(0, r=2), K(10, r=-3), K(20, r=2), K(29)],
+        "armF":  [K(0, r=-8), K(29, r=-24)],
+        "armB":  [K(0), K(29, r=-4)],
+    }}}}
+
+show = rig("pose14", [469, 640], [
+    B("root", [200, 600], [200, 470]),
+    B("spine", [200, 470], [235, 345], "root"),
+    B("head", [255, 320], [275, 240], "spine"),
+    B("hat", [285, 230], [330, 15], "head"),
+    B("armF", [290, 390], [335, 415], "spine"),
+    B("shroomH", [348, 405], [350, 360], "armF"),
+    B("armB", [130, 380], [150, 450], "spine"),
+], {"show": {"frames": 84, "keys": {
+    "spine": [K(0, r=2, sy=0.95), K(10, r=-1, sy=1.025), K(18, sy=1), K(50, r=-0.5, sy=1.01), K(83, sy=1)],
+    "head":  [K(0, r=-3), K(16, r=2), K(32, r=4), K(50, r=1), K(66, r=-2), K(83)],
+    "hat":   [K(0, r=-4), K(8, r=4), K(16, r=-3), K(26, r=2), K(38, r=-1), K(52, r=1), K(83)],
+    "armF":  [K(0, r=6), K(14, r=-4), K(30, r=-8), K(46, r=-6), K(64, r=-2), K(83, r=8)],
+    "armB":  [K(0, r=-4), K(20), K(83, r=3)],
 }}})
 
 sit_bones = [
@@ -121,7 +184,13 @@ lie = rig("sleep9", [497, 640], [
     "hat":   [K(0), K(40, r=1.8), K(72)],
 }}}, soft=18)
 
-json.dump(json.loads(open(os.path.join(os.path.dirname(__file__), "walk.json")).read().replace("{WORK}", WORK)), open(f"{WORK}/walk.json", "w"), indent=1)
-for name, c in [("bend", bend), ("kneel", kneel), ("basket", basket), ("sit", sit), ("stretch", stretch), ("lie", lie)]:
+walk = json.loads(open(os.path.join(os.path.dirname(__file__), "walk.json")).read().replace("{WORK}", WORK))
+# Retour avec le champignon dans le poing : calque glissé sous le buste.
+walkM = json.loads(json.dumps(walk))
+walkM["out"] = OUT + "walkM"
+walkM["layers"].insert(3, {"name": "shroom", "image": F3 + "shroom-walk.png", "bones": ["armF"]})
+walkM["clips"] = {"walkM": walkM["clips"]["walk"]}
+for name, c in [("walk", walk), ("walkM", walkM), ("reach", reach), ("crouch", crouch), ("pick", pick), ("rise", rise),
+                ("show", show), ("sit", sit), ("stretch", stretch), ("lie", lie)]:
     json.dump(c, open(f"{WORK}/{name}.json", "w"), indent=1)
 print("ok")

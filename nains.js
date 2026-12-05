@@ -17,6 +17,7 @@
   const GROUND = 148.6;               // ligne du sol dans le repère des bosquets (0 0 240 150)
   const U0 = -110, U1 = 240;          // étendue horizontale du canvas, en unités du bosquet
   const XF = 0.2;                     // fondu entre deux poses (s)
+  const V = "20261205e";              // à changer quand les planches changent (cache du navigateur)
   const PICKER = { x: 70, w: 93.8, h: 128 };
   const SLEEPER = { x: 64, w: 89.3, h: 115 };
 
@@ -27,7 +28,7 @@
   /* Planches : téléchargées puis décodées hors du fil principal (Blob → ImageBitmap). */
   async function loadBank(man) {
     const entries = await Promise.all(Object.entries(man).map(async ([n, m]) => {
-      const r = await fetch(m.file);
+      const r = await fetch(`${m.file}?v=${V}`);
       if (!r.ok) throw new Error(m.file);
       return [n, await createImageBitmap(await r.blob())];
     }));
@@ -132,7 +133,19 @@
     return { cur, u, cx };
   }
 
-  /* Paillettes dorées quand le champignon rejoint le panier. */
+  /* Le champignon à cueillir, posé au sol tant que le nain ne l'a pas pris
+     (dans la pose à genoux, il fait partie des images : il monte avec la main). */
+  function drawGroundShroom(L, bank, tl, T) {
+    const { cur, u } = segAt(tl, T);
+    let a = 0;
+    if (cur.hidden) a = smooth(u / cur.dur);                     // il repousse pendant que le nain est parti
+    else if (cur.clip === "walk" || cur.clip === "reach" || cur.clip === "crouch") a = 1;
+    else if (cur.clip === "pick" && u < XF) a = 1;               // pendant le fondu vers la pose à genoux
+    const box = { x: PICKER.x, y: GROUND - PICKER.h * 0.975, w: PICKER.w, h: PICKER.h };
+    drawClip(L, bank, "shroom", 0, false, box, false, a);
+  }
+
+  /* Paillettes dorées autour du champignon cueilli. */
   function drawSparkles(L, x, y, k) {
     if (k <= 0 || k >= 1) return;
     const ctx = L.ctx, s = L.k;
@@ -174,20 +187,25 @@
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const shownPx = (PICKER.w / 240) * right.getBoundingClientRect().width * dpr;
     const set = shownPx < 150 ? "sd" : "hd";
-    const man = await (await fetch(`nains/${set}/manifest.json`)).json();
+    const man = await (await fetch(`nains/${set}/manifest.json?v=${V}`)).json();
     const bank = await loadBank(man);
 
     const cyc = (n) => man[n].n / man[n].fps;
     const STRIDE = 25;                                    // unités parcourues par cycle de marche (2 pas)
-    // Cueilleur : arrive, se penche, cueille, montre son panier, repart.
+    // Cueilleur : arrive devant un champignon, se penche, s'accroupit, s'agenouille,
+    // le cueille, se relève, le montre et repart en le tenant.
+    const D = 6;                                          // décalage de la marche sur les poses suivantes
     const PT = timeline([
-      { clip: "walk", dur: 3 * cyc("walk"), loop: true, move: [-3 * STRIDE, 0], fadeIn: 1, rx: 16 },
-      { clip: "bend", dur: cyc("bend"), rx: 19 },
-      { clip: "kneel", dur: cyc("kneel"), rx: 27 },
-      { clip: "basket", dur: cyc("basket"), rx: 24 },
-      { clip: "walk", dur: 3 * cyc("walk"), loop: true, flip: true, move: [0, -3 * STRIDE], fadeOut: 1.2, rx: 16 },
-      { clip: "walk", dur: 1.5, loop: true, hidden: true },          // en coulisse
+      { clip: "walk", dur: 3 * cyc("walk"), loop: true, move: [-3 * STRIDE - D, -D], fadeIn: 1, rx: 16 },
+      { clip: "reach", dur: cyc("reach"), rx: 17 },
+      { clip: "crouch", dur: cyc("crouch"), rx: 19 },
+      { clip: "pick", dur: cyc("pick"), rx: 27 },
+      { clip: "rise", dur: cyc("rise"), rx: 20 },
+      { clip: "show", dur: cyc("show"), rx: 17 },
+      { clip: "walkM", dur: 3 * cyc("walk"), loop: true, flip: true, move: [2, 2 - 3 * STRIDE], fadeOut: 1.2, rx: 16 },
+      { clip: "walk", dur: 1.5, loop: true, hidden: true },          // en coulisse ; le champignon repousse
     ]);
+    const SHOW = PT.segs.find((s) => s.clip === "show");
     // Dormeur : se réveille, s'étire, pique du nez, se rendort.
     const ST = timeline([
       { clip: "wake", dur: cyc("wake"), rx: 24 },
@@ -198,7 +216,7 @@
     const SOFF = 3;                                       // décalage du dormeur (s)
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let lastT = PT.segs[3].start + 2;                     // image fixe si animations réduites
+    let lastT = SHOW.start + 2;                           // image fixe si animations réduites
     let ready = false;
     const repaint = () => { if (ready) paint(lastT); };   // le canvas est vidé quand il change de taille
     const R = makeLayer(right, '.shroom[x="8"], .shroom[x="46"]', repaint);
@@ -208,8 +226,10 @@
     function paint(T) {
       lastT = T;
       for (const L of [R, Lf]) L.ctx.clearRect(0, 0, L.cv.width, L.cv.height);
+      drawGroundShroom(R, bank, PT, T);
       const p = drawActor(R, bank, PICKER, PT, T);
-      drawSparkles(R, p.cx - 26, 128, p.cur.clip === "basket" ? p.u / 0.9 : 0);
+      drawSparkles(R, p.cx + 31, 128, p.cur.clip === "pick" ? (p.u - 1.5) / 0.9 : 0);   // il sort de terre
+      drawSparkles(R, p.cx + 23, 95, p.cur.clip === "show" ? (p.u - 0.8) / 0.9 : 0);    // il le montre
       const s = drawActor(Lf, bank, SLEEPER, ST, T + SOFF);
       drawZzz(Lf, s.u, s.cur.clip === "lie" ? clamp01((s.u - 1) / 0.6) * clamp01((s.cur.dur - s.u) / 0.4) : 0);
     }
@@ -223,9 +243,12 @@
       paint((now - t0) / 1000);
       raf = requestAnimationFrame(frame);
     };
+    // Vérification : index.html?nains=12.5 fige la scène à 12,5 s (window.nainsPaint(t) pour changer).
+    const fixed = parseFloat(new URLSearchParams(location.search).get("nains"));
     const run = () => {
       cancelAnimationFrame(raf);
-      if (reduce.matches) paint(PT.segs[3].start + 2);
+      if (!Number.isNaN(fixed)) { paint(fixed); window.nainsPaint = paint; }
+      else if (reduce.matches) paint(SHOW.start + 2);
       else { t0 = null; raf = requestAnimationFrame(frame); }
     };
     reduce.addEventListener?.("change", run);

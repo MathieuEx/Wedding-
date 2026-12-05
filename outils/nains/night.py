@@ -18,6 +18,9 @@ ys, xs = np.where(union)
 pad = 14
 x0, y0 = max(xs.min() - pad, 0), max(ys.min() - pad, 0)
 x1, y1 = min(xs.max() + pad, union.shape[1]), min(ys.max() + pad, union.shape[0])
+# Option CROP=x0,y0,x1,y1 : imposer le cadre d'une autre série (même taille de nain).
+if os.environ.get("CROP"):
+    x0, y0, x1, y1 = map(int, os.environ["CROP"].split(","))
 print("crop", x0, y0, x1, y1)
 for p, im in zip(ins, ims):
     rgb, a = im[..., :3], im[..., 3]
