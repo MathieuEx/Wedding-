@@ -222,8 +222,6 @@ body {
   .grain { display: none; }
 }
 
-.lantern-pool { mix-blend-mode: screen; }
-
 .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 /* Nains de jardin et amanites tue-mouches */
@@ -263,6 +261,49 @@ body {
 }
 .lantern-glow { animation: lantern 2.4s ease-in-out infinite alternate; }
 
+/* Nains vivants : respiration, tête qui s'incline, bonnet qui oscille.
+   Coordonnées en unités du symbole (viewBox 0 0 80 130). */
+.g-body {
+  transform-box: view-box;
+  transform-origin: 40px 121px;
+  animation: breathe-body 3.4s ease-in-out var(--breath-delay, 0s) infinite alternate;
+}
+.g-head {
+  transform-box: view-box;
+  transform-origin: 40px 70px;
+  animation: head-look 9s ease-in-out var(--head-delay, 0s) infinite;
+}
+.g-hat-wrap {
+  transform-box: view-box;
+  transform-origin: 40px 53px;
+  animation: hat-wobble 2.6s ease-in-out var(--head-delay, 0s) infinite alternate;
+}
+
+/* Lanterne balancée depuis la main ; sa flaque de lumière suit. */
+.lantern-swing {
+  transform-box: view-box;
+  transform-origin: 132px 124px;
+  animation: lantern-swing 3.2s ease-in-out infinite alternate;
+}
+.lantern-pool {
+  mix-blend-mode: screen;
+  animation: lantern 2.4s ease-in-out infinite alternate, pool-swing 3.2s ease-in-out infinite alternate;
+}
+
+/* Cueillette : se penche, cueille, admire ; l'amanite repousse. */
+.picker {
+  transform-box: view-box;
+  transform-origin: 130px 146px;
+  animation: pick 10s ease-in-out infinite;
+}
+.held-shroom { animation: held 10s linear infinite; }
+.ground-shroom {
+  /* Pied de l'amanite au sol (x 95 + 7, y 130 + 16 dans le bosquet) */
+  transform-box: view-box;
+  transform-origin: 102px 146px;
+  animation: regrow 10s ease-out infinite;
+}
+
 /* Petits nains volants */
 .flyer {
   position: absolute;
@@ -274,6 +315,7 @@ body {
 }
 .flyer.rtl { animation-direction: reverse; }
 .flyer.far { opacity: .75; filter: blur(.4px); }
+.flyer-drift { animation: flyer-drift var(--drift, 10s) ease-in-out infinite; }
 .flyer-bob { animation: bob var(--bob) ease-in-out infinite alternate; }
 .flyer svg {
   display: block;
@@ -282,9 +324,9 @@ body {
   filter: drop-shadow(0 0 6px rgba(230, 184, 92, .55));
 }
 .flyer.rtl svg { transform: scaleX(-1); }
-.wing { transform-box: fill-box; animation: flutter .14s ease-in-out infinite alternate; }
-.wing-l { transform-origin: 100% 40%; }
-.wing-r { transform-origin: 0 40%; }
+.wing { transform-box: fill-box; }
+.wing-l { transform-origin: 100% 40%; animation: flap-l .26s ease-in-out infinite; }
+.wing-r { transform-origin: 0 40%; animation: flap-r .26s ease-in-out infinite; }
 .spark { animation: spark 1.1s ease-in-out infinite alternate; }
 
 #fireflies {
@@ -732,7 +774,49 @@ body {
   from { transform: translateY(-14px) rotate(-6deg); }
   to   { transform: translateY(14px) rotate(4deg); }
 }
-@keyframes flutter { from { transform: scaleX(1); } to { transform: scaleX(.3); } }
+@keyframes flap-l {
+  0%, 100% { transform: scaleX(1) rotate(0); }
+  50%      { transform: scaleX(.22) rotate(8deg); }
+}
+@keyframes flap-r {
+  0%, 100% { transform: scaleX(1) rotate(0); }
+  50%      { transform: scaleX(.22) rotate(-8deg); }
+}
+/* Trajectoire ondulée, le nain se cabre en montant et plonge en descendant */
+@keyframes flyer-drift {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  25%      { transform: translateY(-4vh) rotate(-5deg); }
+  50%      { transform: translateY(1vh) rotate(2deg); }
+  75%      { transform: translateY(5vh) rotate(5deg); }
+}
+@keyframes breathe-body { from { transform: scale(1, 1); } to { transform: scale(1.018, 1.028); } }
+@keyframes head-look {
+  0%, 100% { transform: rotate(0); }
+  15%, 32% { transform: rotate(-5deg); }
+  45%      { transform: rotate(1deg); }
+  60%, 78% { transform: rotate(4deg) translateY(-.6px); }
+}
+@keyframes hat-wobble { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+@keyframes lantern-swing { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
+@keyframes pool-swing { from { transform: translateX(4px); } to { transform: translateX(-4px); } }
+@keyframes pick {
+  0%, 38%  { transform: rotate(0); }
+  50%, 57% { transform: rotate(-20deg) translateY(1px); }
+  70%      { transform: rotate(0); }
+  76%      { transform: rotate(0) translateY(-1.5px); }
+  82%, 100% { transform: rotate(0); }
+}
+@keyframes held {
+  0%, 53%   { opacity: 0; }
+  54%, 88%  { opacity: 1; }
+  93%, 100% { opacity: 0; }
+}
+@keyframes regrow {
+  0%, 53%   { opacity: 1; transform: scale(1); }
+  54%, 90%  { opacity: 0; transform: scale(.2); }
+  91%       { opacity: 1; transform: scale(.2); }
+  100%      { opacity: 1; transform: scale(1); }
+}
 @keyframes spark   { from { opacity: .1; } to { opacity: 1; } }
 @keyframes sway  { from { transform: skewX(-.6deg); } to { transform: skewX(.6deg); } }
 @keyframes sway-soft { from { transform: skewX(-.25deg); } to { transform: skewX(.25deg); } }
