@@ -82,11 +82,13 @@ const STAR_TINTS = ["255, 250, 240", "245, 232, 207", "220, 228, 255", "255, 225
 
 function makeStars() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const W = innerWidth, H = innerHeight;
+  // Le canvas ne couvre que le haut du ciel (60 %), là où sont les étoiles.
+  const W = innerWidth, H = innerHeight, CH = Math.ceil(H * 0.6);
   starCanvas.width = W * dpr;
-  starCanvas.height = H * dpr;
+  starCanvas.height = CH * dpr;
   starCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const count = Math.round(Math.min(600, (W * H) / 2500));
+  starCanvas.dataset.h = CH;
   stars = [];
   for (let i = 0; i < count; i++) {
     // Densité décroissante vers l'horizon (carré d'un tirage uniforme).
@@ -106,7 +108,7 @@ function makeStars() {
 }
 
 function drawStars(t) {
-  starCtx.clearRect(0, 0, innerWidth, innerHeight);
+  starCtx.clearRect(0, 0, innerWidth, +starCanvas.dataset.h);
   for (const s of stars) {
     const a = s.base * (0.55 + 0.45 * Math.sin(s.phase + t * s.speed));
     starCtx.fillStyle = `rgba(${s.tint}, ${a.toFixed(3)})`;
@@ -231,7 +233,8 @@ function conifer(x, H, h, s = h) {
   const W = s * rand(0.3, 0.42);
   const tiers = Math.round(rand(9, 14));
   const base = H - h * 0.06, span = h * 0.94, step = span / tiers;
-  const droop = step * rand(0.5, 0.9);
+  // Retombée < 0,45 étage : le contour ne se recoupe jamais lui-même.
+  const droop = step * rand(0.3, 0.4);
   const tw = Math.max(1.5, s * 0.025);
   const side = (dir) => {
     const pts = [];
@@ -292,14 +295,15 @@ function addWithRim(svg, d, rim) {
   const NS = "http://www.w3.org/2000/svg";
   const id = `sil${silhouetteId++}`;
   if (rim) {
-    const use = document.createElementNS(NS, "use");
+    var use = document.createElementNS(NS, "use");
     use.setAttribute("href", `#${id}`);
     use.setAttribute("transform", `translate(${rim} ${-rim * 0.8})`);
     use.setAttribute("class", "rim");
-    svg.appendChild(use);
   }
+  // La cible existe avant le <use> (certains vieux Safari l'exigent).
   svgPath(svg, d);
   svg.lastChild.id = id;
+  if (rim) svg.insertBefore(use, svg.lastChild);
 }
 
 const forests = [
@@ -363,14 +367,21 @@ makeStars();
 if (reduceMotion) drawStars(0);
 else requestAnimationFrame(starLoop);
 
-let lastWidth = innerWidth;
+// Redessin après la fin du redimensionnement (pas à chaque pixel).
+// La barre d'adresse mobile change la hauteur d'environ 60 à 110 px :
+// on l'ignore pour les arbres, mais les étoiles sont toujours recalées.
+let lastWidth = innerWidth, lastHeight = innerHeight, resizeTimer;
 addEventListener("resize", () => {
-  // Ignore les petits redimensionnements (barre d'adresse mobile).
-  if (Math.abs(innerWidth - lastWidth) < 40) return;
-  lastWidth = innerWidth;
-  drawForests();
-  makeStars();
-  if (reduceMotion) drawStars(0);
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (Math.abs(innerWidth - lastWidth) >= 40 || Math.abs(innerHeight - lastHeight) >= 140) {
+      lastWidth = innerWidth;
+      lastHeight = innerHeight;
+      drawForests();
+    }
+    makeStars();
+    if (reduceMotion) drawStars(0);
+  }, 150);
 });
 
 /* ---------- Feuilles d'automne réalistes ----------
