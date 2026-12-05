@@ -33,7 +33,7 @@
   --cream: #f5e8cf;
   --cream-deep: #e8d2ad;
 
-  --night: #1c0b13;
+  --night: #2d111f;
   --ink: var(--cream);
   --muted: #e2c4a6;
   --gold: #e6b85c;
@@ -82,9 +82,9 @@ body {
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 60% 45% at 82% 14%, rgba(245, 232, 207, .1) 0%, transparent 70%),
-    radial-gradient(ellipse 90% 40% at 50% 72%, rgba(200, 87, 30, .32) 0%, transparent 70%),
-    linear-gradient(180deg, #0d0712 0%, #1b0d1d 18%, #331530 36%, #5a1d36 52%, #8a3a2a 66%, #3a1418 82%, var(--night) 100%);
+    radial-gradient(ellipse 60% 45% at 82% 14%, rgba(245, 232, 207, .14) 0%, transparent 70%),
+    radial-gradient(ellipse 90% 40% at 50% 72%, rgba(200, 87, 30, .38) 0%, transparent 70%),
+    linear-gradient(180deg, #160b1e 0%, #2c152f 18%, #4b1f47 36%, #7a2748 52%, #a74632 66%, #5a1f25 82%, var(--night) 100%);
 }
 
 /* Ciel étoilé généré dans script.js (centaines d'étoiles qui scintillent) */
@@ -180,10 +180,10 @@ body {
   transform-origin: bottom center;
 }
 /* Perspective atmosphérique : plus c'est loin, plus c'est clair, rosé et flou. */
-.forest-distant { height: 50%; fill: #7d3d4c; opacity: .55; filter: blur(2.2px); }
-.forest-far     { height: 58%; fill: #57233a; opacity: .85; filter: blur(1px); }
-.forest-mid     { height: 50%; fill: #2c1020; animation: sway 14s ease-in-out infinite alternate-reverse; }
-.forest-near    { left: -2%; width: 104%; height: 100%; fill: #10060b; animation: sway-soft 11s ease-in-out infinite alternate; }
+.forest-distant { height: 50%; fill: #994a5c; opacity: .55; filter: blur(2.2px); }
+.forest-far     { height: 58%; fill: #78304f; opacity: .85; filter: blur(1px); }
+.forest-mid     { height: 50%; fill: #441931; animation: sway 14s ease-in-out infinite alternate-reverse; }
+.forest-near    { left: -2%; width: 104%; height: 100%; fill: #1d0b14; animation: sway-soft 11s ease-in-out infinite alternate; }
 
 /* Liseré de lune sur les bords des silhouettes */
 .forest-far  .rim { fill: rgba(232, 170, 150, .35); }
@@ -196,9 +196,9 @@ body {
   width: 200%;
   height: 30%;
   background:
-    radial-gradient(ellipse at 20% 50%, rgba(245, 222, 207, .16), transparent 60%),
-    radial-gradient(ellipse at 55% 60%, rgba(232, 200, 183, .13), transparent 55%),
-    radial-gradient(ellipse at 85% 40%, rgba(245, 222, 207, .15), transparent 60%);
+    radial-gradient(ellipse at 20% 50%, rgba(245, 222, 207, .19), transparent 60%),
+    radial-gradient(ellipse at 55% 60%, rgba(232, 200, 183, .16), transparent 55%),
+    radial-gradient(ellipse at 85% 40%, rgba(245, 222, 207, .18), transparent 60%);
 }
 .mist-far   { bottom: 26%; height: 22%; opacity: 1;  animation: drift 60s linear infinite alternate; }
 .mist-back  { bottom: 16%; animation: drift 44s linear infinite alternate-reverse; }
@@ -211,7 +211,7 @@ body {
   bottom: 0;
   width: 100%;
   height: 11%;
-  fill: #0b0408;
+  fill: #14070f;
 }
 .ground .rim { fill: rgba(240, 190, 150, .18); }
 
