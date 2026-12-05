@@ -13,7 +13,7 @@ bg = np.isin(lab, border[border > 0])
 idx = np.arange(1, n + 1)
 area = ndi.sum(np.ones_like(lum), lab, idx); mean = ndi.mean(lum, lab, idx); sd = ndi.standard_deviation(lum, lab, idx)
 for i, (ar, m, s) in enumerate(zip(area, mean, sd), start=1):
-    if i not in border and ar > 1500 and m > 249 and s < 2.5:
+    if i not in border and ar > 1500 and m > 249 and s < 3.2:
         bg[lab == i] = True
 fg = ~bg
 fg = ndi.binary_opening(fg, iterations=1)

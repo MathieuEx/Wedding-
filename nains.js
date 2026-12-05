@@ -17,7 +17,7 @@
   const GROUND = 148.6;               // ligne du sol dans le repère des bosquets (0 0 240 150)
   const U0 = -110, U1 = 240;          // étendue horizontale du canvas, en unités du bosquet
   const XF = 0.2;                     // fondu entre deux poses (s)
-  const V = "20261205e";              // à changer quand les planches changent (cache du navigateur)
+  const V = "20261205f";              // à changer quand les planches changent (cache du navigateur)
   const PICKER = { x: 70, w: 93.8, h: 128 };
   const SLEEPER = { x: 64, w: 89.3, h: 115 };
 
@@ -206,12 +206,19 @@
       { clip: "walk", dur: 1.5, loop: true, hidden: true },          // en coulisse ; le champignon repousse
     ]);
     const SHOW = PT.segs.find((s) => s.clip === "show");
-    // Dormeur : se réveille, s'étire, pique du nez, se rendort.
+    // Dormeur : se redresse sur le coude, se réveille assis, se lève, s'étire,
+    // baisse les bras, vacille, retombe assis, pique du nez, s'affale et se rendort.
     const ST = timeline([
-      { clip: "wake", dur: cyc("wake"), rx: 24 },
+      { clip: "up", dur: cyc("up"), rx: 32 },
+      { clip: "wake", dur: cyc("wake"), rx: 26 },
+      { clip: "getup", dur: cyc("getup"), rx: 19 },
       { clip: "stretch", dur: cyc("stretch"), rx: 17 },
-      { clip: "nod", dur: 2 * cyc("nod"), loop: true, rx: 24 },
-      { clip: "lie", dur: 4 * cyc("lie"), loop: true, rx: 36 },
+      { clip: "lower", dur: cyc("lower"), rx: 17 },
+      { clip: "sway", dur: cyc("sway"), rx: 19 },
+      { clip: "plop", dur: cyc("plop"), rx: 27 },
+      { clip: "nod", dur: 2 * cyc("nod"), loop: true, rx: 26 },
+      { clip: "slump", dur: cyc("slump"), rx: 32 },
+      { clip: "lie", dur: 3 * cyc("lie"), loop: true, rx: 36 },
     ]);
     const SOFF = 3;                                       // décalage du dormeur (s)
 
