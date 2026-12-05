@@ -227,6 +227,8 @@ body {
   bottom: 0;
   width: clamp(170px, 27vw, 380px);
   overflow: visible;
+  /* Éclairage de nuit : personnages un peu moins vifs que sous le soleil */
+  filter: brightness(.86) saturate(.92);
 }
 .grove-left  { left: 1%; }
 .grove-right { right: 1%; }
