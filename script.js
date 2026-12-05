@@ -282,21 +282,31 @@ function drawForest(svg, { count, minH, maxH, conifer: pCon, rim, detail, sides,
     const sc = cap ? Math.min(h, cap * W) : h;
     d += Math.random() < pCon ? conifer(x, H, h, sc) : deciduous(x, H, h, detail, sc, bias);
   }
+  addWithRim(svg, d, rim);
+}
+
+// Ajoute la silhouette ; le liseré réutilise le même tracé via <use>
+// au lieu de le dupliquer (moitié moins de données à garder en mémoire).
+let silhouetteId = 0;
+function addWithRim(svg, d, rim) {
+  const NS = "http://www.w3.org/2000/svg";
+  const id = `sil${silhouetteId++}`;
   if (rim) {
-    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-    g.setAttribute("transform", `translate(${rim} ${-rim * 0.8})`);
-    g.setAttribute("class", "rim");
-    svg.appendChild(g);
-    svgPath(g, d);
+    const use = document.createElementNS(NS, "use");
+    use.setAttribute("href", `#${id}`);
+    use.setAttribute("transform", `translate(${rim} ${-rim * 0.8})`);
+    use.setAttribute("class", "rim");
+    svg.appendChild(use);
   }
   svgPath(svg, d);
+  svg.lastChild.id = id;
 }
 
 const forests = [
   [".forest-distant", { count: 34, minH: 40, maxH: 85, conifer: 0.6, rim: 0, detail: 2, ground: 6 }],
-  [".forest-far", { count: 22, minH: 50, maxH: 95, conifer: 0.55, rim: 1.2, detail: 3, ground: 6 }],
+  [".forest-far", { count: 22, minH: 50, maxH: 95, conifer: 0.55, rim: 1.2, detail: 2, ground: 6 }],
   [".forest-mid", { count: 11, minH: 60, maxH: 100, conifer: 0.45, rim: 1.8, detail: 3, ground: 8, cap: 0.5 }],
-  [".forest-near", { count: 3, minH: 105, maxH: 140, conifer: 0.25, rim: 3, detail: 4, sides: 0.12, cap: 0.8 }],
+  [".forest-near", { count: 3, minH: 105, maxH: 140, conifer: 0, rim: 3, detail: 3, sides: 0.12, cap: 0.8 }],
 ];
 
 // Bande de sol au premier plan : profil bosselé, touffes d'herbe,
@@ -340,12 +350,7 @@ function drawGround(svg) {
     const x = rand(0, W), r = rand(5, 11);
     d += blob(x, yAt(x) + r * 0.3, r);
   }
-  const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-  g.setAttribute("transform", "translate(1.5 -1.2)");
-  g.setAttribute("class", "rim");
-  svg.appendChild(g);
-  svgPath(g, d);
-  svgPath(svg, d);
+  addWithRim(svg, d, 1.5);
 }
 
 function drawForests() {
