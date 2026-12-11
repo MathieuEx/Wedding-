@@ -77,12 +77,12 @@ for q in "hd 0.42" "sd 0.25"; do set -- $q
 done
 
 # 9. Buveur (sources/biere.webp, fond blanc) : remplace le cueilleur. Une seule aquarelle ;
-#    le bras à la chope est un calque au-dessus du corps. Boucle de 6 s à 24 et 48 i/s,
+#    le bras à la chope est en deux calques (haut du bras, avant-bras) qui plient au coude. Boucle de 6 s à 24 et 48 i/s,
 #    ajoutée aux planches et aux manifestes existants.
 $PY cutout_white.py sources/biere.webp $W/raw/rawbiere.png
 $PY ground.py $W/raw/rawbiere.png $W/g/rawbiere.png
 PREFIX=pose $PY night.py $W/poses $W/g/rawbiere.png
-$PY biere_bras.py $W/poses/posebiere.png $W/poses/biere-corps.png $W/poses/biere-bras.png
+$PY biere_bras.py $W/poses/posebiere.png $W/poses/biere-corps.png $W/poses/biere-haut.png $W/poses/biere-avant.png
 FRAMES=$W/frames-biere "$BLENDER" --background --factory-startup --python rig.py -- $W/biere.json 2>&1 | grep -E 'CLIP|Error|Traceback' || true
 SUB=2 FRAMES=$W/frames48-biere "$BLENDER" --background --factory-startup --python rig.py -- $W/biere.json 2>&1 | grep -E 'CLIP|Error|Traceback' || true
 for q in "frames-biere 0.8 hd 24" "frames-biere 0.4 sd 24" "frames48-biere 0.8 hd48 48" "frames48-biere 0.4 sd48 48"; do set -- $q

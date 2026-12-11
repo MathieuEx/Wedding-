@@ -20,7 +20,7 @@
   // (les poses du dormeur viennent d'aquarelles différentes, qui ne se recouvrent pas).
   const XF = 0.07;                    // durée du fondu (s)
   const SETTLE = 0.3;                 // la nouvelle pose glisse de « dx » jusqu'à sa place (s)
-  const V = "20261211d";              // à changer quand les planches changent (cache du navigateur)
+  const V = "20261211e";              // à changer quand les planches changent (cache du navigateur)
   const DRINKER = { x: 64, w: 89.4, h: 128 };          // buveur : pose de 447 × 640
   const SLEEPER = { x: 64, w: 89.3, h: 115 };
   const ZX = 84, ZY = 104;            // départ des « zZz » (au-dessus du dormeur couché)

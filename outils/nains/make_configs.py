@@ -279,7 +279,8 @@ lie = rig("sleep9", [497, 640], [
 
 # Buveur (une seule aquarelle, sources/biere.webp) : il lève sa chope jusqu'à la bouche, boit
 # à longs traits en basculant la tête, la redescend, se tapote le ventre. Le bras à la chope
-# est un calque au-dessus du corps (biere_bras.py) : en buvant, il passe devant la barbe.
+# est en deux calques au-dessus du corps (biere_bras.py), haut du bras et avant-bras, qui
+# plient au coude : le coude descend le long du flanc, la main monte devant la barbe.
 # Boucle de 144 images (6 s).
 biere_bones = [
     B("root", [220, 600], [220, 470]),
@@ -287,19 +288,19 @@ biere_bones = [
     B("head", [215, 330], [200, 215], "spine"),
     B("hat", [210, 200], [62, 12], "head"),
     B("armN", [110, 360], [150, 425], "spine"),
-    # Porteur vertical (comme la racine) : ses déplacements x, y sont dans le repère de l'image.
-    B("armT", [268, 318], [268, 280], "spine"),
-    B("armU", [268, 318], [338, 336], "armT"),
-    B("mug", [352, 290], [398, 288], "armU"),
+    B("armA", [264, 316], [300, 329], "spine"),          # haut du bras, de l'épaule au coude
+    B("armF", [300, 329], [352, 290], "armA"),           # avant-bras, du coude à la main
+    B("mug", [352, 290], [398, 288], "armF"),
 ]
 UP, DR, DN, END = 24, 48, 90, 114                         # il lève, boit, redescend, finit de reposer
-# Le bras, d'un seul tenant, pivote à l'épaule et glisse devant le ventre (coude en bas) :
-# le bord de la chope arrive sur la bouche, inclinée de 45° puis de 54° à la fin de la gorgée.
-DRINK = dict(r=-45, x=-67, y=83)
+# En buvant : le haut du bras descend de 50°, l'avant-bras remonte de 135°, la chope
+# bascule de 70° vers la bouche (puis un peu plus à la fin de la gorgée).
+DRINK = dict(a=50, f=-135, m=70)
 biere = {"size": [447, 640], "scale": 0.6, "grid": 8, "out": OUT + "biere", "bones": biere_bones,
     "layers": [
         {"name": "body", "image": F3 + "biere-corps.png", "bones": ["root", "spine", "head", "hat", "armN"], "soft": 20},
-        {"name": "arm", "image": F3 + "biere-bras.png", "bones": ["armU", "mug"], "soft": 12},
+        {"name": "armA", "image": F3 + "biere-haut.png", "bones": ["armA"], "soft": 12},
+        {"name": "armF", "image": F3 + "biere-avant.png", "bones": ["armF", "mug"], "soft": 12},
     ],
     "clips": {"drink": {"frames": 144, "loop": True, "keys": {
         "spine": [K(0), K(12, sy=1.015), K(UP), K(DR, r=-2, sy=1.02), K(60, r=-2.5, sy=1.005), K(70, r=-2.5, sy=1.02),
@@ -308,11 +309,11 @@ biere = {"size": [447, 640], "scale": 0.6, "grid": 8, "out": OUT + "biere", "bon
                   K(END, r=3), K(124, r=5), K(134, r=2), K(144)],
         "hat":   [K(0), K(10, r=2), K(UP + 8, r=-3), K(DR + 4, r=3), K(DN - 4, r=1), K(DN + 8, r=-4), K(END + 4, r=4),
                   K(128, r=-2), K(144)],
-        "armT":  [K(0), K(UP), K(DR, x=DRINK["x"], y=DRINK["y"]), K(80, x=DRINK["x"] - 3, y=DRINK["y"] + 4),
-                  K(DN, x=DRINK["x"], y=DRINK["y"]), K(END), K(144)],
-        "armU":  [K(0), K(14, r=2), K(UP), K(DR, r=DRINK["r"]), K(80, r=DRINK["r"] - 9), K(DN, r=DRINK["r"] - 6),
-                  K(END, r=1), K(144)],
-        "mug":   [K(0), K(UP, r=-3), K(DR), K(DN), K(END - 6, r=3), K(END), K(144)],
+        "armA":  [K(0), K(14, r=-2), K(UP), K(DR, r=DRINK["a"]), K(80, r=DRINK["a"] - 3), K(DN, r=DRINK["a"]),
+                  K(END, r=-1), K(144)],
+        "armF":  [K(0), K(UP), K(DR, r=DRINK["f"]), K(80, r=DRINK["f"] - 6), K(DN, r=DRINK["f"] - 3), K(END), K(144)],
+        "mug":   [K(0), K(UP, r=-3), K(DR, r=DRINK["m"]), K(80, r=DRINK["m"] + 8), K(DN, r=DRINK["m"] + 4),
+                  K(END - 6, r=3), K(END), K(144)],
         "armN":  [K(0), K(UP), K(DN), K(END), K(119, r=-6), K(124), K(129, r=-6), K(134), K(144)],
     }}}}
 

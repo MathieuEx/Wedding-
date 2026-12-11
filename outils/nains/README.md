@@ -85,10 +85,10 @@ FPS=48 FRAMES=travail/frames48 $PY pack.py travail 0.4 ../../nains/sd48 nains/sd
 
 Remplace le cueilleur dans le bosquet de droite. `sources/biere.webp` (fond blanc) est la
 seule aquarelle : aucun changement de pose, donc aucun fondu entre deux dessins.
-- `biere_bras.py` découpe le bras qui tient la chope sur un calque au-dessus du corps ;
-- dans Blender, le bras reste d'un seul tenant : un os porteur vertical (`armT`) le fait
-  glisser devant le ventre pendant qu'il pivote à l'épaule, et la chope arrive inclinée
-  sur la bouche ; la tête bascule, l'autre main tapote le ventre (boucle de 6 s) ;
+- `biere_bras.py` découpe le bras qui tient la chope en deux calques au-dessus du corps,
+  haut du bras et avant-bras (main et chope), arrondis au coude ;
+- dans Blender, le coude descend le long du flanc et l'avant-bras remonte jusqu'à la bouche,
+  la chope inclinée ; la tête bascule, l'autre main tapote le ventre (boucle de 6 s) ;
 - étape 9 de `fabriquer.sh`, planches ajoutées aux manifestes de `nains/hd`, `sd`, `hd48`, `sd48`.
 
 Les poses du cueilleur (`walk`, `reach`, `crouch`, `pick`, `rise`, `show`) ne sont plus
