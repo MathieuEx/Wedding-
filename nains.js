@@ -16,7 +16,10 @@
 
   const GROUND = 148.6;               // ligne du sol dans le repère des bosquets (0 0 240 150)
   const U0 = -110, U1 = 240;          // étendue horizontale du canvas, en unités du bosquet
-  const XF = 0.2;                     // fondu entre deux poses (s)
+  // Passage d'une pose à l'autre : coupe adoucie, trop courte pour voir deux nains superposés
+  // (les poses du dormeur viennent d'aquarelles différentes, qui ne se recouvrent pas).
+  const XF = 0.07;                    // durée du fondu (s)
+  const SETTLE = 0.3;                 // la nouvelle pose glisse de « dx » jusqu'à sa place (s)
   const V = "20261211d";              // à changer quand les planches changent (cache du navigateur)
   const DRINKER = { x: 64, w: 89.4, h: 128 };          // buveur : pose de 447 × 640
   const SLEEPER = { x: 64, w: 89.3, h: 115 };
@@ -122,6 +125,7 @@
     const { cur, prev, u } = segAt(tl, T);
     let tx = 0, op = cur.hidden ? 0 : 1;
     if (cur.move) tx = cur.move[0] + (cur.move[1] - cur.move[0]) * (u / cur.dur);
+    if (cur.dx) tx += cur.dx * (1 - smooth(u / SETTLE));      // part d'où finissait la pose précédente
     if (cur.fadeIn) op *= smooth(u / cur.fadeIn);
     if (cur.fadeOut) op *= 1 - smooth((u - (cur.dur - cur.fadeOut)) / cur.fadeOut);
     const box = { x: actor.x + tx, y: GROUND - actor.h * 0.975, w: actor.w, h: actor.h };
@@ -172,23 +176,27 @@
     if (new URLSearchParams(location.search).get("fps") === "48") Object.assign(man, await getMan(set + "48"));
 
     const cyc = (n) => man[n].n / man[n].fps;
+    const F = (n) => n / 24;                              // image n à 24 i/s, en secondes
     // Buveur (une seule aquarelle) : il lève sa chope, boit à longs traits, la redescend
     // et se tapote le ventre, en boucle. Aucun changement de pose, donc aucun fondu.
     const PT = timeline([{ clip: "drink", dur: cyc("drink"), loop: true, rx: 22 }]);
     const STILL = 0.5;                                    // image fixe si animations réduites
     // Dormeur : se redresse sur le coude, se réveille assis, se lève, s'étire,
     // baisse les bras, vacille, retombe assis, pique du nez, s'affale et se rendort.
+    // Il quitte l'étirement à l'image 51 (bras qui redescendent) et le hochement à
+    // l'image 34 (tête tombée) : ce sont les images les plus proches de la pose suivante.
+    // dx : décalage de départ (unités du bosquet) qui raccorde la position de la pose précédente.
     const ST = timeline([
-      { clip: "up", dur: cyc("up"), rx: 32 },
+      { clip: "up", dur: cyc("up"), dx: 5, rx: 32 },
       { clip: "wake", dur: cyc("wake"), rx: 26 },
-      { clip: "getup", dur: cyc("getup"), rx: 19 },
-      { clip: "stretch", dur: cyc("stretch"), rx: 17 },
+      { clip: "getup", dur: cyc("getup"), dx: -5.5, rx: 19 },
+      { clip: "stretch", dur: F(51), rx: 17 },
       { clip: "lower", dur: cyc("lower"), rx: 17 },
       { clip: "sway", dur: cyc("sway"), rx: 19 },
-      { clip: "plop", dur: cyc("plop"), rx: 27 },
-      { clip: "nod", dur: 2 * cyc("nod"), loop: true, rx: 26 },
+      { clip: "plop", dur: cyc("plop"), dx: 4.8, rx: 27 },
+      { clip: "nod", dur: 2 * cyc("nod") + F(34), loop: true, dx: -1.6, rx: 26 },
       { clip: "slump", dur: cyc("slump"), rx: 32 },
-      { clip: "lie", dur: 3 * cyc("lie"), loop: true, rx: 36 },
+      { clip: "lie", dur: 3 * cyc("lie"), loop: true, dx: -5, rx: 36 },
     ]);
     const SOFF = 3;                                       // décalage du dormeur (s)
     const bank = await loadBank(man, ["drink", ...new Set(ST.segs.map((s) => s.clip))]);
