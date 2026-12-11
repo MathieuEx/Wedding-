@@ -17,10 +17,10 @@
   const GROUND = 148.6;               // ligne du sol dans le repère des bosquets (0 0 240 150)
   const U0 = -110, U1 = 240;          // étendue horizontale du canvas, en unités du bosquet
   const XF = 0.2;                     // fondu entre deux poses (s)
-  const V = "20261211c";              // à changer quand les planches changent (cache du navigateur)
+  const V = "20261211d";              // à changer quand les planches changent (cache du navigateur)
   const DRINKER = { x: 64, w: 89.4, h: 128 };          // buveur : pose de 447 × 640
   const SLEEPER = { x: 64, w: 89.3, h: 115 };
-  const ZX = 146, ZY = 74;            // départ des « zZz » (devant le visage du dormeur assis)
+  const ZX = 84, ZY = 104;            // départ des « zZz » (au-dessus du dormeur couché)
 
   const clamp01 = (v) => Math.min(Math.max(v, 0), 1);
   const smooth = (k) => { k = clamp01(k); return k * k * (3 - 2 * k); };
@@ -164,25 +164,34 @@
     // Résolution adaptée à la taille réelle du nain à l'écran : demi-taille sur téléphone.
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const shownPx = (DRINKER.w / 240) * right.getBoundingClientRect().width * dpr;
-    // Comparaison : index.html?fps=48 charge les planches rendues à 48 images par seconde.
-    const set = (shownPx < 150 ? "sd" : "hd") + (new URLSearchParams(location.search).get("fps") === "48" ? "48" : "");
-    const man = await (await fetch(`nains/${set}/manifest.json?v=${V}`)).json();
+    // Comparaison : index.html?fps=48 prend les planches à 48 images par seconde quand elles
+    // existent, celles à 24 sinon.
+    const set = shownPx < 150 ? "sd" : "hd";
+    const getMan = async (d) => (await fetch(`nains/${d}/manifest.json?v=${V}`)).json();
+    const man = await getMan(set);
+    if (new URLSearchParams(location.search).get("fps") === "48") Object.assign(man, await getMan(set + "48"));
 
     const cyc = (n) => man[n].n / man[n].fps;
-    const F = (n) => n / 24;                              // image n à 24 i/s, en secondes
     // Buveur (une seule aquarelle) : il lève sa chope, boit à longs traits, la redescend
     // et se tapote le ventre, en boucle. Aucun changement de pose, donc aucun fondu.
     const PT = timeline([{ clip: "drink", dur: cyc("drink"), loop: true, rx: 22 }]);
     const STILL = 0.5;                                    // image fixe si animations réduites
-    // Dormeur assis (une seule aquarelle) : il pique du nez plusieurs fois, se réveille
-    // en sursaut, regarde autour de lui et se rendort. Raccord à l'image 34 du hochement,
-    // tête tombée, comme au début du réveil.
+    // Dormeur : se redresse sur le coude, se réveille assis, se lève, s'étire,
+    // baisse les bras, vacille, retombe assis, pique du nez, s'affale et se rendort.
     const ST = timeline([
-      { clip: "wake", dur: cyc("wake"), rx: 24 },
-      { clip: "nod", dur: 3 * cyc("nod") + F(34), loop: true, rx: 24 },
+      { clip: "up", dur: cyc("up"), rx: 32 },
+      { clip: "wake", dur: cyc("wake"), rx: 26 },
+      { clip: "getup", dur: cyc("getup"), rx: 19 },
+      { clip: "stretch", dur: cyc("stretch"), rx: 17 },
+      { clip: "lower", dur: cyc("lower"), rx: 17 },
+      { clip: "sway", dur: cyc("sway"), rx: 19 },
+      { clip: "plop", dur: cyc("plop"), rx: 27 },
+      { clip: "nod", dur: 2 * cyc("nod"), loop: true, rx: 26 },
+      { clip: "slump", dur: cyc("slump"), rx: 32 },
+      { clip: "lie", dur: 3 * cyc("lie"), loop: true, rx: 36 },
     ]);
     const SOFF = 3;                                       // décalage du dormeur (s)
-    const bank = await loadBank(man, ["drink", "wake", "nod"]);
+    const bank = await loadBank(man, ["drink", ...new Set(ST.segs.map((s) => s.clip))]);
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     let lastT = STILL;
@@ -197,7 +206,7 @@
       for (const L of [R, Lf]) L.ctx.clearRect(0, 0, L.cv.width, L.cv.height);
       drawActor(R, bank, DRINKER, PT, T);
       const s = drawActor(Lf, bank, SLEEPER, ST, T + SOFF);
-      drawZzz(Lf, s.u, s.cur.clip === "nod" ? clamp01((s.u - 1) / 0.6) * clamp01((s.cur.dur - s.u) / 0.4) : 0);
+      drawZzz(Lf, s.u, s.cur.clip === "lie" ? clamp01((s.u - 1) / 0.6) * clamp01((s.cur.dur - s.u) / 0.4) : 0);
     }
 
     paint(lastT);
