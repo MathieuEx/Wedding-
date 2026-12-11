@@ -24,7 +24,8 @@ sc.render.image_settings.color_mode = "RGBA"
 k = cfg.get("scale", 0.5)
 sc.render.resolution_x, sc.render.resolution_y = round(W * k), round(H * k)
 sc.render.resolution_percentage = 100
-sc.render.fps = 24
+SUB = int(os.environ.get("SUB", "1"))      # SUB=2 : deux images par image clé de 24 i/s, donc 48 i/s
+sc.render.fps = 24 * SUB
 
 cam_data = bpy.data.cameras.new("cam"); cam_data.type = "ORTHO"; cam_data.ortho_scale = max(W, H) * S
 cam = bpy.data.objects.new("cam", cam_data); sc.collection.objects.link(cam)
@@ -117,9 +118,9 @@ def render_clip(name, clip, outdir):
             if clip.get("loop"): fc.modifiers.new("CYCLES")
             fc.update()
     os.makedirs(outdir, exist_ok=True)
-    frames = clip.get("render", list(range(n)))
+    frames = clip.get("render", list(range(n * SUB)))
     for f in frames:
-        sc.frame_set(f)
+        sc.frame_set(f // SUB, subframe=(f % SUB) / SUB)   # les clés restent exprimées à 24 i/s
         sc.render.filepath = os.path.join(outdir, f"{name}_{f:03d}.png")
         import time; t = time.time()
         bpy.ops.render.render(write_still=True)
@@ -140,4 +141,6 @@ if os.environ.get("AXES"):
 only = os.environ.get("CLIPS")
 for name, clip in cfg["clips"].items():
     if only and name not in only.split(","): continue
-    render_clip(name, clip, cfg["out"])
+    out = cfg["out"]
+    if os.environ.get("FRAMES"): out = os.path.join(os.environ["FRAMES"], os.path.basename(out))
+    render_clip(name, clip, out)

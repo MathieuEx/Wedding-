@@ -142,9 +142,10 @@ sit_bones = [
     B("legB", [330, 570], [322, 625], "root"),
 ]
 sit = rig("sleep8", [497, 640], sit_bones, {
+  # Image 0 = image 34 du hochement (tête tombée) : le passage de l'un à l'autre ne se voit pas.
   "wake": {"frames": 43, "keys": {
-    "spine": [K(0, r=3, sy=0.97), K(5, r=-2, sy=1.03), K(12), K(42)],
-    "head":  [K(0, r=6, y=5), K(5, r=-3, y=-2), K(10), K(18, r=-5), K(28, r=5), K(38), K(42)],
+    "spine": [K(0, r=2, sy=0.985), K(5, r=-2, sy=1.03), K(12), K(42)],
+    "head":  [K(0, r=5, y=6), K(5, r=-3, y=-2), K(10), K(18, r=-5), K(28, r=5), K(38), K(42)],
     "hat":   [K(0, r=4), K(6, r=-6), K(12, r=4), K(20, r=-2), K(30, r=2), K(42)],
   }},
   "nod": {"frames": 48, "loop": True, "keys": {
@@ -184,6 +185,83 @@ lie = rig("sleep9", [497, 640], [
     "hat":   [K(0), K(40, r=1.8), K(72)],
 }}}, soft=18)
 
+# Buveur (une seule aquarelle, sources/biere.webp) : il lève sa chope jusqu'à la bouche, boit
+# à longs traits en basculant la tête, la redescend, se tapote le ventre. Le bras à la chope
+# est un calque au-dessus du corps (biere_bras.py) : en buvant, il passe devant la barbe.
+# Boucle de 144 images (6 s).
+biere_bones = [
+    B("root", [220, 600], [220, 470]),
+    B("spine", [220, 470], [222, 335], "root"),
+    B("head", [215, 330], [200, 215], "spine"),
+    B("hat", [210, 200], [62, 12], "head"),
+    B("armN", [110, 360], [150, 425], "spine"),
+    # Porteur vertical (comme la racine) : ses déplacements x, y sont dans le repère de l'image.
+    B("armT", [268, 318], [268, 280], "spine"),
+    B("armU", [268, 318], [338, 336], "armT"),
+    B("mug", [352, 290], [398, 288], "armU"),
+]
+UP, DR, DN, END = 24, 48, 90, 114                         # il lève, boit, redescend, finit de reposer
+# Le bras, d'un seul tenant, pivote à l'épaule et glisse devant le ventre (coude en bas) :
+# le bord de la chope arrive sur la bouche, inclinée de 45° puis de 54° à la fin de la gorgée.
+DRINK = dict(r=-45, x=-67, y=83)
+biere = {"size": [447, 640], "scale": 0.6, "grid": 8, "out": OUT + "biere", "bones": biere_bones,
+    "layers": [
+        {"name": "body", "image": F3 + "biere-corps.png", "bones": ["root", "spine", "head", "hat", "armN"], "soft": 20},
+        {"name": "arm", "image": F3 + "biere-bras.png", "bones": ["armU", "mug"], "soft": 12},
+    ],
+    "clips": {"drink": {"frames": 144, "loop": True, "keys": {
+        "spine": [K(0), K(12, sy=1.015), K(UP), K(DR, r=-2, sy=1.02), K(60, r=-2.5, sy=1.005), K(70, r=-2.5, sy=1.02),
+                  K(80, r=-3, sy=1.005), K(DN, r=-2, sy=1.01), K(END, r=1, sy=0.99), K(126, sy=1.02), K(144)],
+        "head":  [K(0), K(16, r=2), K(UP + 6, r=-2), K(DR, r=-4), K(60, r=-5), K(70, r=-4), K(80, r=-6), K(DN, r=-4),
+                  K(END, r=3), K(124, r=5), K(134, r=2), K(144)],
+        "hat":   [K(0), K(10, r=2), K(UP + 8, r=-3), K(DR + 4, r=3), K(DN - 4, r=1), K(DN + 8, r=-4), K(END + 4, r=4),
+                  K(128, r=-2), K(144)],
+        "armT":  [K(0), K(UP), K(DR, x=DRINK["x"], y=DRINK["y"]), K(80, x=DRINK["x"] - 3, y=DRINK["y"] + 4),
+                  K(DN, x=DRINK["x"], y=DRINK["y"]), K(END), K(144)],
+        "armU":  [K(0), K(14, r=2), K(UP), K(DR, r=DRINK["r"]), K(80, r=DRINK["r"] - 9), K(DN, r=DRINK["r"] - 6),
+                  K(END, r=1), K(144)],
+        "mug":   [K(0), K(UP, r=-3), K(DR), K(DN), K(END - 6, r=3), K(END), K(144)],
+        "armN":  [K(0), K(UP), K(DN), K(END), K(119, r=-6), K(124), K(129, r=-6), K(134), K(144)],
+    }}}}
+
+# Fée (vue de face) : seuls la tête, les bras, la lanterne et les jambes bougent ; le buste
+# reste fixe pour que les ailes, posées et battues dans le navigateur, restent accrochées au dos.
+# Boucle de 48 images (2 s) ; le flottement et le roulis du corps entier sont faits au moment de l'affichage.
+FP = 40                                                  # marge ajoutée par fee_lanterne.py
+def BF(name, head, tail, parent=None):
+    return B(name, [head[0] + FP, head[1] + FP], [tail[0] + FP, tail[1] + FP], parent)
+fee_bones = [
+    BF("root", [200, 377], [200, 330]),
+    BF("spine", [200, 330], [217, 205], "root"),
+    BF("head", [217, 183], [240, 21], "spine"),
+    BF("armLu", [153, 230], [106, 290], "spine"),
+    BF("armLl", [106, 290], [36, 340], "armLu"),
+    BF("armRu", [281, 230], [311, 293], "spine"),
+    BF("armRl", [311, 293], [358, 336], "armRu"),
+    BF("lantern", [358, 344], [358, 431], "armRl"),
+    BF("thighL", [180, 404], [150, 492], "root"),
+    BF("shinL", [150, 492], [83, 576], "thighL"),
+    BF("thighR", [217, 414], [193, 498], "root"),
+    BF("shinR", [193, 498], [143, 626], "thighR"),
+]
+fee = {"size": [394 + 2 * FP, 640 + 2 * FP], "scale": 0.6, "grid": 8, "out": OUT + "fee", "bones": fee_bones,
+    "layers": [
+        {"name": "lantern", "image": F3 + "fee-lanterne.png", "bones": ["lantern"]},
+        {"name": "body", "image": F3 + "fee-corps.png", "bones": [b["name"] for b in fee_bones if b["name"] != "lantern"], "soft": 16},
+    ],
+    "clips": {"fly": {"frames": 48, "loop": True, "keys": {
+        "head":   [K(0, r=-2), K(14, r=2.5), K(30, r=-1), K(40, r=-3), K(48, r=-2)],
+        "armLu":  [K(0, r=4), K(24, r=-5), K(48, r=4)],
+        "armLl":  [K(0, r=5), K(8, r=8), K(32, r=-9), K(48, r=5)],
+        "armRu":  [K(0, r=-2), K(24, r=3), K(48, r=-2)],
+        "armRl":  [K(0, r=-1), K(28, r=3), K(48, r=-1)],
+        "lantern": [K(0, r=7), K(12, r=1), K(24, r=-7), K(36, r=-1), K(48, r=7)],
+        "thighL": [K(0, r=-3), K(24, r=3), K(48, r=-3)],
+        "shinL":  [K(0, r=-6), K(10, r=-9), K(34, r=7), K(48, r=-6)],
+        "thighR": [K(0, r=3), K(24, r=-3), K(48, r=3)],
+        "shinR":  [K(0, r=7), K(10, r=9), K(34, r=-7), K(48, r=7)],
+    }}}}
+
 walk = json.loads(open(os.path.join(os.path.dirname(__file__), "walk.json")).read().replace("{WORK}", WORK))
 # Retour avec le champignon dans le poing : calque glissé sous le buste.
 walkM = json.loads(json.dumps(walk))
@@ -191,6 +269,6 @@ walkM["out"] = OUT + "walkM"
 walkM["layers"].insert(3, {"name": "shroom", "image": F3 + "shroom-walk.png", "bones": ["armF"]})
 walkM["clips"] = {"walkM": walkM["clips"]["walk"]}
 for name, c in [("walk", walk), ("walkM", walkM), ("reach", reach), ("crouch", crouch), ("pick", pick), ("rise", rise),
-                ("show", show), ("sit", sit), ("stretch", stretch), ("lie", lie)]:
+                ("show", show), ("sit", sit), ("stretch", stretch), ("lie", lie), ("fee", fee), ("biere", biere)]:
     json.dump(c, open(f"{WORK}/{name}.json", "w"), indent=1)
 print("ok")

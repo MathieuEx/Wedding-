@@ -5,9 +5,10 @@ import sys
 # usage: pack.py DOSSIER_TRAVAIL ÉCHELLE DOSSIER_SORTIE PRÉFIXE_URL
 WORK, SCALE, DST, URL = sys.argv[1], float(sys.argv[2]), sys.argv[3], sys.argv[4]
 os.makedirs(DST, exist_ok=True)
-FPS = {}
+FPS = int(os.environ.get("FPS", "24"))
+FRAMES = os.environ.get("FRAMES", f"{WORK}/frames")
 man = {}
-for d in sorted(glob.glob(f"{WORK}/frames/*/")):
+for d in sorted(glob.glob(f"{FRAMES}/*/")):
     clips = {}
     for p in sorted(glob.glob(d + "*.png")):
         clip = re.match(r"(.+)_\d+\.png", os.path.basename(p)).group(1)
@@ -29,7 +30,7 @@ for d in sorted(glob.glob(f"{WORK}/frames/*/")):
         png = f"{WORK}/{clip}.sheet.png"; sheet.save(png)
         out = f"{DST}/{clip}.webp"
         subprocess.run(["cwebp", "-quiet", "-q", "75", "-alpha_q", "80", "-m", "6", png, "-o", out], check=True)
-        man[clip] = {"file": f"{URL}/{clip}.webp", "n": len(fr), "fw": W, "fh": H, "cols": cols, "fps": FPS.get(clip, 24)}
+        man[clip] = {"file": f"{URL}/{clip}.webp", "n": len(fr), "fw": W, "fh": H, "cols": cols, "fps": FPS}
         print(clip, len(fr), W, H, os.path.getsize(out) // 1024, "KB")
 json.dump(man, open(f"{DST}/manifest.json", "w"), separators=(",", ":"))
 total = sum(os.path.getsize(f"{DST}/{c}.webp") for c in man)

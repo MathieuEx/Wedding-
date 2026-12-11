@@ -17,17 +17,18 @@
   const GROUND = 148.6;               // ligne du sol dans le repère des bosquets (0 0 240 150)
   const U0 = -110, U1 = 240;          // étendue horizontale du canvas, en unités du bosquet
   const XF = 0.2;                     // fondu entre deux poses (s)
-  const V = "20261205e";              // à changer quand les planches changent (cache du navigateur)
-  const PICKER = { x: 70, w: 93.8, h: 128 };
+  const V = "20261211c";              // à changer quand les planches changent (cache du navigateur)
+  const DRINKER = { x: 64, w: 89.4, h: 128 };          // buveur : pose de 447 × 640
   const SLEEPER = { x: 64, w: 89.3, h: 115 };
+  const ZX = 146, ZY = 74;            // départ des « zZz » (devant le visage du dormeur assis)
 
   const clamp01 = (v) => Math.min(Math.max(v, 0), 1);
   const smooth = (k) => { k = clamp01(k); return k * k * (3 - 2 * k); };
   const bell = (k) => Math.sin(Math.PI * clamp01(k));
 
   /* Planches : téléchargées puis décodées hors du fil principal (Blob → ImageBitmap). */
-  async function loadBank(man) {
-    const entries = await Promise.all(Object.entries(man).map(async ([n, m]) => {
+  async function loadBank(man, names) {
+    const entries = await Promise.all(names.map((n) => [n, man[n]]).map(async ([n, m]) => {
       const r = await fetch(`${m.file}?v=${V}`);
       if (!r.ok) throw new Error(m.file);
       return [n, await createImageBitmap(await r.blob())];
@@ -35,6 +36,11 @@
     return { man, bmp: Object.fromEntries(entries) };
   }
 
+  /* Segment : un clip joué à partir de « from » secondes, à la vitesse « rate »
+     (0 = image fixe). Les poses ne s'enchaînent qu'entre images qui se superposent
+     presque (mêmes aquarelles ou silhouettes très proches) : sinon le fondu montre
+     deux nains l'un sur l'autre. */
+  const clipTime = (s, u) => (s.from || 0) + u * (s.rate ?? 1);
   function timeline(segs) {
     let t = 0;
     for (const s of segs) { s.start = t; t += s.dur; }
@@ -124,44 +130,16 @@
     drawShadow(L, cx, cur.rx || 20, op);
     if (swap) {
       const pm = bank.man[prev.clip];
-      const pp = prev.loop ? prev.dur * pm.fps : pm.n - 1;
+      const pp = clipTime(prev, prev.dur) * pm.fps;
       const pbox = { ...box, x: actor.x + (prev.move ? prev.move[1] : 0) };
       drawClip(L, bank, prev.clip, pp, prev.loop, pbox, prev.flip, Math.min(1, 2 * (1 - fade)));
     }
-    drawClip(L, bank, cur.clip, u * bank.man[cur.clip].fps, cur.loop, box, cur.flip,
+    drawClip(L, bank, cur.clip, clipTime(cur, u) * bank.man[cur.clip].fps, cur.loop, box, cur.flip,
       op * (swap ? Math.min(1, 2 * fade) : 1));
-    return { cur, u, cx };
+    return { cur, u, cx, box };
   }
 
-  /* Le champignon à cueillir, posé au sol tant que le nain ne l'a pas pris
-     (dans la pose à genoux, il fait partie des images : il monte avec la main). */
-  function drawGroundShroom(L, bank, tl, T) {
-    const { cur, u } = segAt(tl, T);
-    let a = 0;
-    if (cur.hidden) a = smooth(u / cur.dur);                     // il repousse pendant que le nain est parti
-    else if (cur.clip === "walk" || cur.clip === "reach" || cur.clip === "crouch") a = 1;
-    else if (cur.clip === "pick" && u < XF) a = 1;               // pendant le fondu vers la pose à genoux
-    const box = { x: PICKER.x, y: GROUND - PICKER.h * 0.975, w: PICKER.w, h: PICKER.h };
-    drawClip(L, bank, "shroom", 0, false, box, false, a);
-  }
-
-  /* Paillettes dorées autour du champignon cueilli. */
-  function drawSparkles(L, x, y, k) {
-    if (k <= 0 || k >= 1) return;
-    const ctx = L.ctx, s = L.k;
-    for (let i = 0; i < 9; i++) {
-      const a = -Math.PI / 2 + (i - 4) * 0.32, r = (7 + (i * 37 % 9)) * smooth(k);
-      ctx.globalAlpha = bell(k) * 0.95;
-      ctx.fillStyle = i % 2 ? "#ffe2a0" : "#e6b85c";
-      ctx.beginPath();
-      ctx.arc((x + Math.cos(a) * r - U0) * s, (y + Math.sin(a) * r - 4 * k) * s,
-        (0.7 + (i % 3) * 0.35) * s, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  /* « zZz » du dormeur. */
+  /* « zZz » du dormeur, au-dessus de sa tête. */
   function drawZzz(L, t, on) {
     if (on <= 0) return;
     const ctx = L.ctx, s = L.k;
@@ -169,7 +147,7 @@
       const k = ((((t - i * 1.2) % 3.6) + 3.6) % 3.6) / 3.6;
       const size = [9, 11, 13][i] * (0.6 + 0.5 * k);
       ctx.save();
-      ctx.translate((84 + 10 * k - U0) * s, (104 - 22 * k) * s);
+      ctx.translate((ZX + 10 * k - U0) * s, (ZY - 22 * k) * s);
       ctx.rotate(((-10 + 18 * k) * Math.PI) / 180);
       ctx.globalAlpha = on * (k < 0.2 ? k / 0.2 : 1 - (k - 0.2) / 0.8) * 0.95;
       ctx.font = `italic 700 ${size * s}px "IM Fell English", Georgia, serif`;
@@ -185,38 +163,29 @@
     const right = document.querySelector(".grove-right"), left = document.querySelector(".grove-left");
     // Résolution adaptée à la taille réelle du nain à l'écran : demi-taille sur téléphone.
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const shownPx = (PICKER.w / 240) * right.getBoundingClientRect().width * dpr;
-    const set = shownPx < 150 ? "sd" : "hd";
+    const shownPx = (DRINKER.w / 240) * right.getBoundingClientRect().width * dpr;
+    // Comparaison : index.html?fps=48 charge les planches rendues à 48 images par seconde.
+    const set = (shownPx < 150 ? "sd" : "hd") + (new URLSearchParams(location.search).get("fps") === "48" ? "48" : "");
     const man = await (await fetch(`nains/${set}/manifest.json?v=${V}`)).json();
-    const bank = await loadBank(man);
 
     const cyc = (n) => man[n].n / man[n].fps;
-    const STRIDE = 25;                                    // unités parcourues par cycle de marche (2 pas)
-    // Cueilleur : arrive devant un champignon, se penche, s'accroupit, s'agenouille,
-    // le cueille, se relève, le montre et repart en le tenant.
-    const D = 6;                                          // décalage de la marche sur les poses suivantes
-    const PT = timeline([
-      { clip: "walk", dur: 3 * cyc("walk"), loop: true, move: [-3 * STRIDE - D, -D], fadeIn: 1, rx: 16 },
-      { clip: "reach", dur: cyc("reach"), rx: 17 },
-      { clip: "crouch", dur: cyc("crouch"), rx: 19 },
-      { clip: "pick", dur: cyc("pick"), rx: 27 },
-      { clip: "rise", dur: cyc("rise"), rx: 20 },
-      { clip: "show", dur: cyc("show"), rx: 17 },
-      { clip: "walkM", dur: 3 * cyc("walk"), loop: true, flip: true, move: [2, 2 - 3 * STRIDE], fadeOut: 1.2, rx: 16 },
-      { clip: "walk", dur: 1.5, loop: true, hidden: true },          // en coulisse ; le champignon repousse
-    ]);
-    const SHOW = PT.segs.find((s) => s.clip === "show");
-    // Dormeur : se réveille, s'étire, pique du nez, se rendort.
+    const F = (n) => n / 24;                              // image n à 24 i/s, en secondes
+    // Buveur (une seule aquarelle) : il lève sa chope, boit à longs traits, la redescend
+    // et se tapote le ventre, en boucle. Aucun changement de pose, donc aucun fondu.
+    const PT = timeline([{ clip: "drink", dur: cyc("drink"), loop: true, rx: 22 }]);
+    const STILL = 0.5;                                    // image fixe si animations réduites
+    // Dormeur assis (une seule aquarelle) : il pique du nez plusieurs fois, se réveille
+    // en sursaut, regarde autour de lui et se rendort. Raccord à l'image 34 du hochement,
+    // tête tombée, comme au début du réveil.
     const ST = timeline([
       { clip: "wake", dur: cyc("wake"), rx: 24 },
-      { clip: "stretch", dur: cyc("stretch"), rx: 17 },
-      { clip: "nod", dur: 2 * cyc("nod"), loop: true, rx: 24 },
-      { clip: "lie", dur: 4 * cyc("lie"), loop: true, rx: 36 },
+      { clip: "nod", dur: 3 * cyc("nod") + F(34), loop: true, rx: 24 },
     ]);
     const SOFF = 3;                                       // décalage du dormeur (s)
+    const bank = await loadBank(man, ["drink", "wake", "nod"]);
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let lastT = SHOW.start + 2;                           // image fixe si animations réduites
+    let lastT = STILL;
     let ready = false;
     const repaint = () => { if (ready) paint(lastT); };   // le canvas est vidé quand il change de taille
     const R = makeLayer(right, '.shroom[x="8"], .shroom[x="46"]', repaint);
@@ -226,12 +195,9 @@
     function paint(T) {
       lastT = T;
       for (const L of [R, Lf]) L.ctx.clearRect(0, 0, L.cv.width, L.cv.height);
-      drawGroundShroom(R, bank, PT, T);
-      const p = drawActor(R, bank, PICKER, PT, T);
-      drawSparkles(R, p.cx + 31, 128, p.cur.clip === "pick" ? (p.u - 1.5) / 0.9 : 0);   // il sort de terre
-      drawSparkles(R, p.cx + 23, 95, p.cur.clip === "show" ? (p.u - 0.8) / 0.9 : 0);    // il le montre
+      drawActor(R, bank, DRINKER, PT, T);
       const s = drawActor(Lf, bank, SLEEPER, ST, T + SOFF);
-      drawZzz(Lf, s.u, s.cur.clip === "lie" ? clamp01((s.u - 1) / 0.6) * clamp01((s.cur.dur - s.u) / 0.4) : 0);
+      drawZzz(Lf, s.u, s.cur.clip === "nod" ? clamp01((s.u - 1) / 0.6) * clamp01((s.cur.dur - s.u) / 0.4) : 0);
     }
 
     paint(lastT);
@@ -248,7 +214,7 @@
     const run = () => {
       cancelAnimationFrame(raf);
       if (!Number.isNaN(fixed)) { paint(fixed); window.nainsPaint = paint; }
-      else if (reduce.matches) paint(SHOW.start + 2);
+      else if (reduce.matches) paint(STILL);
       else { t0 = null; raf = requestAnimationFrame(frame); }
     };
     reduce.addEventListener?.("change", run);

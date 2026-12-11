@@ -346,6 +346,7 @@ body {
   filter: drop-shadow(0 0 6px rgba(230, 184, 92, .55));
 }
 .flyer.rtl svg { transform: scaleX(-1); }
+.flyer canvas.fee { display: block; width: 100%; height: auto; }   /* fée aquarelle (fee.js) */
 .wing { transform-box: fill-box; }
 .wing-l { transform-origin: 100% 40%; animation: flap-l .26s ease-in-out infinite; }
 .wing-r { transform-origin: 0 40%; animation: flap-r .26s ease-in-out infinite; }

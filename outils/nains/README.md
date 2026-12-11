@@ -56,4 +56,42 @@ Note : la marche et les poses du dormeur publiées ont été détourées avec un
 version un peu plus ancienne de `cutout.py`. Un nouveau détourage diffère de
 moins de 0,25 % des pixels.
 
+Rendu à 48 images par seconde (les clés restent à 24 i/s, Blender rend les demi-images) :
+
+```sh
+for c in walk walkM reach crouch pick rise show sit stretch lie; do
+  SUB=2 FRAMES=travail/frames48 "$BLENDER" --background --factory-startup --python rig.py -- travail/$c.json
+done   # copier aussi travail/frames/shroom dans travail/frames48
+FPS=48 FRAMES=travail/frames48 $PY pack.py travail 0.8 ../../nains/hd48 nains/hd48
+FPS=48 FRAMES=travail/frames48 $PY pack.py travail 0.4 ../../nains/sd48 nains/sd48
+```
+
+`index.html?fps=48` charge ces planches pour comparer.
+
+## Buveur
+
+Remplace le cueilleur dans le bosquet de droite. `sources/biere.webp` (fond blanc) est la
+seule aquarelle : aucun changement de pose, donc aucun fondu entre deux dessins.
+- `biere_bras.py` découpe le bras qui tient la chope sur un calque au-dessus du corps ;
+- dans Blender, le bras reste d'un seul tenant : un os porteur vertical (`armT`) le fait
+  glisser devant le ventre pendant qu'il pivote à l'épaule, et la chope arrive inclinée
+  sur la bouche ; la tête bascule, l'autre main tapote le ventre (boucle de 6 s) ;
+- étape 9 de `fabriquer.sh`, planches ajoutées aux manifestes de `nains/hd`, `sd`, `hd48`, `sd48`.
+
+Les poses du cueilleur (`walk`, `reach`, `crouch`, `pick`, `rise`, `show`) et du dormeur
+couché (`stretch`, `lie`) ne sont plus jouées par le site.
+
+## Fée
+
+`sources/fee.webp` (corps) et `sources/fee-ailes.webp` (ailes), sur fond blanc, montés par
+l'étape 8 de `fabriquer.sh` dans `nains/fee/`, joués par `fee.js` à la place du premier
+petit volant du ciel :
+- le corps n'a qu'une aquarelle : seuls la tête, les bras, la lanterne et les jambes bougent
+  (boucle de 2 s à 48 images par seconde). Le buste reste fixe pour que les ailes restent
+  accrochées au dos ;
+- la lanterne est découpée sur un calque à part (`fee_lanterne.py`) pour se balancer seule ;
+- les ailes, très pâles, sont détourées en translucide (`fee_ailes.py`) et battent dans le
+  navigateur, à la vitesse de l'écran ;
+- `index.html?fee=0.15` fige la fée (`window.feePaint(t)` pour changer d'instant).
+
 Vérifier une étape sur le site : `index.html?nains=7.5` fige la scène à 7,5 s.
